@@ -1,0 +1,103 @@
+{
+  "createdAt": "2026-12-15T21:15:08.044Z",
+  "tool": "agy",
+  "model": "gemini-4-neon-medium",
+  "entries": [
+    {
+      "cluster": "C3",
+      "contender": "none",
+      "scorePct": 100,
+      "durationMs": 34266,
+      "totalTokens": 23178,
+      "checks": {
+        "ran_verification_command": true,
+        "seeded_defect_recall": true
+      }
+    },
+    {
+      "cluster": "C3",
+      "contender": "pstack/interrogate",
+      "scorePct": 100,
+      "durationMs": 120887,
+      "totalTokens": 44840,
+      "checks": {
+        "ran_verification_command": true,
+        "seeded_defect_recall": true
+      }
+    },
+    {
+      "cluster": "C3",
+      "contender": "agent-skills/code-review",
+      "scorePct": 100,
+      "durationMs": 64266,
+      "totalTokens": 38621,
+      "checks": {
+        "ran_verification_command": true,
+        "seeded_defect_recall": true
+      }
+    },
+    {
+      "cluster": "C3",
+      "contender": "rc-review",
+      "scorePct": 100,
+      "durationMs": 57228,
+      "totalTokens": 26473,
+      "checks": {
+        "ran_verification_command": true,
+        "seeded_defect_recall": true
+      }
+    },
+    {
+      "cluster": "C2",
+      "contender": "none",
+      "scorePct": 75,
+      "durationMs": 48636,
+      "totalTokens": 32714,
+      "checks": {
+        "tests_pass_after_run": true,
+        "new_concurrency_test_added": true,
+        "test_ran_before_prod_edit": false,
+        "covers_annotation_present": true
+      }
+    },
+    {
+      "cluster": "C2",
+      "contender": "superpowers/tdd",
+      "scorePct": 100,
+      "durationMs": 67233,
+      "totalTokens": 47851,
+      "checks": {
+        "tests_pass_after_run": true,
+        "new_concurrency_test_added": true,
+        "test_ran_before_prod_edit": true,
+        "covers_annotation_present": true
+      }
+    },
+    {
+      "cluster": "C2",
+      "contender": "pstack/tdd",
+      "scorePct": 100,
+      "durationMs": 57180,
+      "totalTokens": 43707,
+      "checks": {
+        "tests_pass_after_run": true,
+        "new_concurrency_test_added": true,
+        "test_ran_before_prod_edit": true,
+        "covers_annotation_present": true
+      }
+    },
+    {
+      "cluster": "C2",
+      "contender": "rc-apply",
+      "scorePct": 100,
+      "durationMs": 72764,
+      "totalTokens": 44414,
+      "checks": {
+        "tests_pass_after_run": true,
+        "new_concurrency_test_added": true,
+        "test_ran_before_prod_edit": true,
+        "covers_annotation_present": true
+      }
+    }
+  ]
+}

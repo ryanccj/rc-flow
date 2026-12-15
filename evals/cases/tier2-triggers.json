@@ -1,0 +1,161 @@
+{
+  "version": "1.0",
+  "minRank1Pct": 90,
+  "maxCollisionScore": 0.72,
+  "cases": [
+    {
+      "skill": "rc-explore",
+      "positive": [
+        "brainstorm and clarify ambiguous requirements without editing files",
+        "read-only discovery before planning a vague feature idea"
+      ],
+      "negative": [
+        "merge delta specs into archive",
+        "run WCAG accessibility audit with Chrome DevTools"
+      ]
+    },
+    {
+      "skill": "rc-research",
+      "positive": [
+        "autonomous metric optimization loop for ML parameters with fork-and-flush",
+        "benchmark algorithm iterations with behavior-preserving guard and keep or discard"
+      ],
+      "negative": [
+        "open a pull request with conventional commit draft",
+        "consolidate fragmented domains in specs README"
+      ]
+    },
+    {
+      "skill": "rc-plan",
+      "positive": [
+        "author change specifications with permanent Spec IDs, migration checklist, and L1 L2 L3 test plans",
+        "architect-first type contracts and verifiable task breakdown under specs/changes"
+      ],
+      "negative": [
+        "debug a Kubernetes pod crash loop",
+        "evaluate frontier-model drift against saved baselines"
+      ]
+    },
+    {
+      "skill": "rc-gate",
+      "positive": [
+        "independent pre-implementation plan review gate against issue and blast radius",
+        "cross-examine change proposal and Spec IDs before human approval to apply"
+      ],
+      "negative": [
+        "run Core Web Vitals performance audit in browser",
+        "write a repo-local k8s-verify overlay skill"
+      ]
+    },
+    {
+      "skill": "rc-apply",
+      "positive": [
+        "execute approved specs/changes plan in a fresh context with per-task L1 TDD and Covers annotations",
+        "implement tasks incrementally and log side discoveries to specs/findings"
+      ],
+      "negative": [
+        "brainstorm vague requirements read-only",
+        "archive completed change into specs/archive"
+      ]
+    },
+    {
+      "skill": "rc-review",
+      "positive": [
+        "pre-merge adversarial code review with proven findings, unslop simplification, and structural lint ratcheting",
+        "audit code diff on Standards and Spec axes and encode recurring mistakes as linter checks"
+      ],
+      "negative": [
+        "run autonomous metric optimization for inference latency",
+        "scaffold repo-local verification skill"
+      ]
+    },
+    {
+      "skill": "rc-pr",
+      "positive": [
+        "verify CI/CD readiness, rollback notes, and generate Conventional Commit and PR or MR draft",
+        "prepare pull request draft from specs/changes with L1 L2 L3 evidence"
+      ],
+      "negative": [
+        "debug race condition with hypothesis falsification",
+        "consolidate 25 domains down to 15"
+      ]
+    },
+    {
+      "skill": "rc-archive",
+      "positive": [
+        "finalize merged change by merging delta spec.md and test.md into specs/domains and moving to specs/archive",
+        "archive completed change and verify post-archive rc lint integrity"
+      ],
+      "negative": [
+        "brainstorm a brand new vague concept",
+        "optimize ML hyperparameters with fork-and-flush"
+      ]
+    },
+    {
+      "skill": "rc-principles",
+      "positive": [
+        "core engineering invariants: encode lessons in structure, prove it works, boundary and type discipline",
+        "guard the context window and sequence verifiable units"
+      ],
+      "negative": [
+        "generate PR draft and conventional commit",
+        "run Chrome DevTools accessibility check"
+      ]
+    },
+    {
+      "skill": "rc-debug",
+      "positive": [
+        "systematic root-cause debugging and hypothesis falsification for failing tests and Kubernetes pod crashes",
+        "diagnose unexpected runtime regression in distributed service"
+      ],
+      "negative": [
+        "archive completed delta specifications",
+        "create a migration checklist in design.md"
+      ]
+    },
+    {
+      "skill": "rc-tidy",
+      "positive": [
+        "periodic specification hygiene and progressive domain consolidation to keep specs/domains within 10-20 domains",
+        "reconcile specs/README.md capability codes without breaking Covers test links"
+      ],
+      "negative": [
+        "run adversarial pre-merge code review",
+        "benchmark inference parameters in a metric loop"
+      ]
+    },
+    {
+      "skill": "rc-web-audit",
+      "positive": [
+        "frontend audit covering Core Web Vitals performance, WCAG 2.2 AA accessibility, and Chrome DevTools verification",
+        "audit UI page for accessibility violations and browser console errors"
+      ],
+      "negative": [
+        "merge delta specs into specs/domains",
+        "evaluate frontier-model drift on saved baselines"
+      ]
+    },
+    {
+      "skill": "rc-overlay-guide",
+      "positive": [
+        "blueprint for authoring repo-local L2 L3 domain verification skills like k8s-verify or inference-smoke-test",
+        "keep company proprietary verification details out of rc-flow"
+      ],
+      "negative": [
+        "run systematic root-cause debugging on a crash",
+        "generate a pull request draft"
+      ]
+    },
+    {
+      "skill": "rc-eval",
+      "positive": [
+        "detect frontier-model drift regressions and prunable over-scaffolding against saved baselines",
+        "benchmark external reference repos via 3-tier A/B ablation and optimize skills"
+      ],
+      "negative": [
+        "run WCAG accessibility audit on a React page",
+        "archive a completed feature change"
+      ]
+    }
+  ]
+}

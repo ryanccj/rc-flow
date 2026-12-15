@@ -1,0 +1,13 @@
+export * from './core/spec-schema.js';
+export * from './core/spec-parser.js';
+export * from './core/harness-links.js';
+export * from './core/telemetry.js';
+export * from './commands/init.js';
+export * from './commands/link.js';
+export * from './commands/new.js';
+export * from './commands/lint.js';
+export * from './commands/apply.js';
+export * from './commands/pr.js';
+export * from './commands/archive.js';
+export * from './commands/status.js';
+export { buildProgram, runCli } from './cli/index.js';

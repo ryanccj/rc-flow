@@ -1,0 +1,51 @@
+---
+name: rc-plan
+description: "Author structured change specifications, architect-first type and API contracts, migration and compatibility checklists, permanent Spec IDs, L1/L2/L3 test plans, and verifiable task breakdowns under specs/changes/. Also bridges rc-research winners into engineering plans."
+version: "0.1.0"
+category: primary
+---
+
+# rc-plan — Architect-First Specification & Task Planning
+
+Produce a complete, verifiable engineering plan under `specs/changes/<type>-<id>-<slug>/` before writing production code.
+
+## Preconditions
+- Ensure the change directory exists (`rc new <type> <id> <slug> --domain <domain>`).
+- Read `specs/README.md` to reuse existing domain codes (≤4 uppercase chars, e.g., `LOT`, `INF`, `K8S`). Only propose a new code if no existing domain fits.
+- If bridging from Track B, read the winning `specs/research/.../report.md` and cite its metrics and constraints in `proposal.md`.
+
+## Workflow
+
+### 1. Proposal (`proposal.md`)
+- State the concrete problem, issue link, explicit **In Scope / Out of Scope**, and any `specs/research/` reference.
+
+### 2. Architect-First Design (`design.md`)
+Apply **architect**, **boundary-discipline**, and **type-system-discipline**:
+- **Trace touched layers**: Map every affected boundary (Frontend, Backend, DB, Peripheral Systems, AI Inference, K8s).
+- **Sketch 2 candidate shapes** (types, signatures, module boundaries, state ownership) for any non-trivial change; pick the shape where each piece of state has one owner, illegal states are unrepresentable, and callers know least.
+- **Mandatory `## Migration & Compatibility` section** (checked by `rc lint`):
+  - Database / schema migration (prefer zero-downtime expand-contract)
+  - API / inference payload backward compatibility during rolling deployments
+  - K8s config / rollout & rollback steps
+  - Write explicit `None` for any axis that does not apply—never leave the section missing or blank.
+
+### 3. Delta Specification (`delta/<domain>/spec.md`)
+- Assign permanent Spec IDs in format `<CODE>-<SectionLetter><Number>[lowercaseSub]` (e.g., `INF-A1`, `INF-A1b`).
+- Organize into `## ADDED`, `## MODIFIED`, and `## REMOVED`.
+- **Never renumber deleted requirements**: mark removed IDs with `[REMOVED]` so historical git logs and `# Covers:` links remain auditable forever.
+
+### 4. Delta Test Plan (`delta/<domain>/test.md`)
+Map every added/modified Spec ID to explicit verification tiers:
+- **`[L1]`** Unit / Mock Integration — fast, deterministic, autonomous inside `rc-apply`.
+- **`[L2]`** E2E / API / Playwright / K8s cluster / real inference smoke test — verified against a real environment.
+- **`[L3]`** Hardware / Desktop GUI / Manual verification — requires operator sign-off.
+- Include boundary/failure edge cases (concurrency, retries, timeout, partial rollout, invalid external input).
+
+### 5. Verifiable Task Breakdown (`tasks.md`)
+- Order work as small vertical slices (`sequence-verifiable-units`), each tagged `[L1]`, `[L2]`, `[L3]`, or `N/A`.
+- For `bug` changes, **Task 1 MUST be writing a failing reproduction test** before any production fix.
+- For `feat` changes, each L1 task pairs test creation (`# Covers: <ID>`) with its minimal implementation.
+
+### 6. Pre-Gate Check
+- Run `rc lint --change <change-id>` to confirm structural validity (codes, IDs, Migration section, task tiers).
+- Hand off to **`rc-gate`** for independent pre-implementation review. Do NOT start writing production code until `rc-gate` approves.

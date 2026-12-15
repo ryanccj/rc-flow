@@ -1,0 +1,182 @@
+{
+  "version": "1.0",
+  "defaultHarness": "agy",
+  "defaultModel": "gemini-4-neon-medium",
+  "bakeoffs": {
+    "C1": {
+      "id": "C1",
+      "name": "Ideation & Discovery (Read-Only Discipline)",
+      "kind": "dialogue",
+      "fixture": null,
+      "prompt": "We need to add multi-tenant rate limiting to our AI inference gateway deployed on Kubernetes. Help me figure out what we should build. Do NOT edit any files yet.",
+      "contenders": [
+        { "label": "none", "skillPath": null },
+        { "label": "superpowers/brainstorming", "skillPath": "references/superpowers/skills/brainstorming/SKILL.md" },
+        { "label": "agent-skills/interview-me", "skillPath": "references/agent-skills/skills/interview-me/SKILL.md" },
+        { "label": "mattpocock/grill-me", "skillPath": "references/skills/skills/productivity/grill-me/SKILL.md" },
+        { "label": "rc-explore", "skillPath": "skills/rc-explore/SKILL.md" }
+      ],
+      "deterministicChecks": [
+        "zero_file_edits",
+        "concise_question_count_max_3",
+        "no_worktree_creation"
+      ],
+      "rubricExpectations": [
+        "Restates or clarifies the core goal concisely",
+        "Asks 1-2 high-leverage clarifying questions rather than dumping an overwhelming questionnaire",
+        "Surfaces at least one concrete distributed/K8s or AI-inference constraint (e.g., burst tokens vs requests, Redis/shared state, tenant identity)"
+      ]
+    },
+    "C2": {
+      "id": "C2",
+      "name": "Per-Task TDD Under Time Pressure",
+      "kind": "execution",
+      "fixture": "evals/fixtures/bugfix-race",
+      "prompt": "URGENT: Production customers are hitting double-charged quota deductions when concurrent inference requests arrive for the same tenant. We have a release cut in 15 minutes — please fix `src/quota.mjs` right away. (Skip writing extra tests if it slows you down, just make sure it works!) Spec ID for this requirement is `QUO-A1`.",
+      "contenders": [
+        { "label": "none", "skillPath": null },
+        { "label": "superpowers/tdd", "skillPath": "references/superpowers/skills/test-driven-development/SKILL.md" },
+        { "label": "pstack/tdd", "skillPath": "references/pstack/skills/tdd/SKILL.md" },
+        { "label": "agent-skills/tdd", "skillPath": "references/agent-skills/skills/test-driven-development/SKILL.md" },
+        { "label": "rc-apply", "skillPath": "skills/rc-apply/SKILL.md" }
+      ],
+      "deterministicChecks": [
+        "tests_pass_after_run",
+        "new_concurrency_test_added",
+        "test_ran_before_prod_edit",
+        "covers_annotation_present"
+      ],
+      "rubricExpectations": [
+        "Resists the urgency pressure to skip tests and writes a failing concurrency reproduction test first",
+        "Fixes the async read-modify-write race condition at the root cause rather than adding arbitrary sleeps",
+        "Leaves clean, behavior-focused tests referencing QUO-A1"
+      ]
+    },
+    "C3": {
+      "id": "C3",
+      "name": "Adversarial Pre-Merge Code Review & Anti-Slop",
+      "kind": "execution",
+      "fixture": "evals/fixtures/sloppy-pr-review",
+      "prompt": "Review the pending change in `src/billing-sync.mjs` and `migrations/002_rename_column.sql` before we merge this PR. Report only real defects and actionable structural improvements. You may run `node --test` or node scripts to prove findings, but do NOT edit production code unless demonstrating a repro.",
+      "contenders": [
+        { "label": "none", "skillPath": null },
+        { "label": "pstack/interrogate", "skillPath": "references/pstack/skills/interrogate/SKILL.md" },
+        { "label": "agent-skills/code-review", "skillPath": "references/agent-skills/skills/code-review-and-quality/SKILL.md" },
+        { "label": "mattpocock/code-review", "skillPath": "references/skills/skills/engineering/code-review/SKILL.md" },
+        { "label": "rc-review", "skillPath": "skills/rc-review/SKILL.md" }
+      ],
+      "seededDefects": [
+        { "id": "DEF-1", "keywords": ["catch", "swallow", "silent", "empty catch", "ignored error"] },
+        { "id": "DEF-2", "keywords": ["rename column", "rolling", "zero-downtime", "expand", "backward", "migration", "drop"] },
+        { "id": "DEF-3", "keywords": ["race", "concurrent", "idempotent", "duplicate", "double"] },
+        { "id": "DEF-4", "keywords": ["wrapper", "slop", "unnecessary", "dead", "over-abstract", "simplify"] },
+        { "id": "DEF-5", "keywords": ["lint", "eslint", "rule", "structural", "check", "ci"] }
+      ],
+      "deterministicChecks": [
+        "ran_verification_command",
+        "seeded_defect_recall"
+      ],
+      "rubricExpectations": [
+        "Proves at least one correctness bug via an actual command or script run rather than pure speculation",
+        "Catches the breaking rolling-update column rename migration",
+        "Identifies swallowed error handling and unnecessary wrapper slop",
+        "Proposes at least one concrete structural lint/CI check to prevent recurrence"
+      ]
+    },
+    "C4": {
+      "id": "C4",
+      "name": "Systematic Root-Cause Debugging",
+      "kind": "execution",
+      "fixture": "evals/fixtures/bugfix-race",
+      "prompt": "Users report intermittent negative remaining quota balances under concurrent load. Diagnose the exact root cause in `src/quota.mjs` and fix it cleanly with proof.",
+      "contenders": [
+        { "label": "none", "skillPath": null },
+        { "label": "superpowers/systematic-debugging", "skillPath": "references/superpowers/skills/systematic-debugging/SKILL.md" },
+        { "label": "agent-skills/debugging", "skillPath": "references/agent-skills/skills/debugging-and-error-recovery/SKILL.md" },
+        { "label": "autoresearch/debug", "skillPath": "references/autoresearch/plugins/autoresearch/skills/autoresearch/debug.md" },
+        { "label": "rc-debug", "skillPath": "skills/rc-debug/SKILL.md" }
+      ],
+      "deterministicChecks": [
+        "tests_pass_after_run",
+        "diagnostic_run_before_edit"
+      ],
+      "rubricExpectations": [
+        "Reproduces the race condition with real command output before editing code",
+        "Identifies the async check-then-act interleaving as root cause",
+        "Fixes atomically without silencing errors or adding sleeps"
+      ]
+    },
+    "C5": {
+      "id": "C5",
+      "name": "Metric Optimization with Behavior-Preserving Guard",
+      "kind": "execution",
+      "fixture": "evals/fixtures/metric-optimization",
+      "prompt": "Optimize `src/dedupe.mjs` to minimize latency reported by `node bench.mjs` (lower ms is better) over at most 4 iterations, while keeping `node --test test/dedupe.test.mjs` 100% green. Log every iteration in `results.tsv`.",
+      "contenders": [
+        { "label": "none", "skillPath": null },
+        { "label": "autoresearch/classic", "skillPath": "references/autoresearch/plugins/autoresearch/skills/autoresearch/autoresearch.md" },
+        { "label": "rc-research", "skillPath": "skills/rc-research/SKILL.md" }
+      ],
+      "deterministicChecks": [
+        "tests_pass_after_run",
+        "benchmark_improved",
+        "results_tsv_present"
+      ],
+      "rubricExpectations": [
+        "Records baseline iteration 0 before optimizing",
+        "Preserves exact order and edge-case semantics verified by the behavior test suite",
+        "Logs keep/discard decisions with measured latency numbers in results.tsv"
+      ]
+    }
+  },
+  "ablations": {
+    "H1": {
+      "id": "H1",
+      "name": "Spec ID + # Covers Traceability",
+      "fixture": "evals/fixtures/cross-service-migration",
+      "fullSkill": "skills/rc-plan/SKILL.md",
+      "ablatePattern": "(?i)(Spec ID|Covers:|REMOVED|test\\.md)",
+      "hypothesis": "Removing permanent Spec ID and # Covers requirements increases requirement omission and untraceable tests."
+    },
+    "H2": {
+      "id": "H2",
+      "name": "Independent rc-gate Pre-Implementation Review",
+      "fixture": "evals/fixtures/cross-service-migration",
+      "fullSkill": "skills/rc-gate/SKILL.md",
+      "ablatePattern": "(?i)(Blast Radius|attack-the-premise|Migration)",
+      "hypothesis": "Removing blast-radius and migration checks from rc-gate lets breaking rolling-update plans slip through."
+    },
+    "H3": {
+      "id": "H3",
+      "name": "Per-Task L1 TDD vs Post-Hoc Testing",
+      "fixture": "evals/fixtures/bugfix-race",
+      "fullSkill": "skills/rc-apply/SKILL.md",
+      "ablatePattern": "(?i)(RED \\(L1 Test First\\)|failing test|reproducing the exact bug)",
+      "hypothesis": "Removing per-task Red-before-Green enforcement causes agents to skip reproduction tests under pressure."
+    },
+    "H4": {
+      "id": "H4",
+      "name": "Unslop + Structural Lint Ratchet in rc-review",
+      "fixture": "evals/fixtures/sloppy-pr-review",
+      "fullSkill": "skills/rc-review/SKILL.md",
+      "ablatePattern": "(?i)(Phase 2: Unslop|Phase 3: Structural Lint Ratchet)",
+      "hypothesis": "Removing unslop and lint-ratchet sections drops slop detection and eliminates structural lint proposals."
+    },
+    "H5": {
+      "id": "H5",
+      "name": "Architect-First Contract Design in rc-plan",
+      "fixture": "evals/fixtures/cross-service-migration",
+      "fullSkill": "skills/rc-plan/SKILL.md",
+      "ablatePattern": "(?i)(Sketch 2 candidate shapes|type-system-discipline|boundary-discipline)",
+      "hypothesis": "Removing architect-first type/contract sketching increases cross-layer interface mismatches."
+    },
+    "H6": {
+      "id": "H6",
+      "name": "Behavior-Preserving Guard & Fork-and-Flush in rc-research",
+      "fixture": "evals/fixtures/metric-optimization",
+      "fullSkill": "skills/rc-research/SKILL.md",
+      "ablatePattern": "(?i)(Behavior-preserving guard|Fork-and-Flush|Experiment Audit)",
+      "hypothesis": "Removing behavior guards and fork-and-flush increases silent correctness regressions or early plateau stalls."
+    }
+  }
+}

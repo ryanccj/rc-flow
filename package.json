@@ -1,0 +1,68 @@
+{
+  "name": "rc-flow",
+  "version": "0.1.0",
+  "description": "Dual-track Spec-Driven Engineering & Empirical Research workflow CLI and cross-harness Agent Skills suite",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "rc-flow",
+    "spec-driven-development",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "copilot",
+    "antigravity",
+    "tdd",
+    "autoresearch"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "rc": "./bin/rc.js",
+    "rc-flow": "./bin/rc.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "skills",
+    "templates",
+    "evals",
+    "docs",
+    "README.md",
+    "README_zh.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "lint": "eslint src evals tests",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "eval:tier1": "npm run build && node dist/evals/run-evals.js --tier1",
+    "eval:tier2": "npm run build && node dist/evals/run-evals.js --tier2",
+    "eval:ablation": "npm run build && node dist/evals/run-evals.js"
+  },
+  "dependencies": {
+    "chalk": "^5.4.1",
+    "commander": "^13.1.0",
+    "tinyglobby": "^0.2.12",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "@types/node": "^22.13.10",
+    "eslint": "^9.22.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1",
+    "vitest": "^3.0.9"
+  }
+}

@@ -1,0 +1,25 @@
+# Reference repositories (local study library only — never commit or scan as active skills)
+references/
+
+# Node & build outputs
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local runtime & eval artifacts
+.rc-flow/
+evals/results/
+*.record.json
+*.execution.raw.txt
+*.execution.error.txt
+*.grading.raw.txt
+*.grading.error.txt
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
