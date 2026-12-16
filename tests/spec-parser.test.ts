@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   extractCoversFromContent,
+  getParentSpecId,
   hasValidMigrationSection,
   mergeDeltaMarkdown,
   parseDomainRegistry,
   parseSpecEntries,
   parseTasksFile,
-  parseTestPlanEntries
+  parseTestPlanEntries,
+  resolveSpecEntry
 } from '../src/core/spec-parser.js';
 
 describe('spec-parser', () => {
@@ -70,12 +72,26 @@ describe('spec-parser', () => {
     expect(tasks.missingTierLines).toEqual([2]);
   });
 
-  it('validates Migration & Compatibility section presence and non-emptiness', () => {
+  it('validates Migration & Compatibility section presence, non-emptiness, and TBD/TODO rejection', () => {
     expect(hasValidMigrationSection('# Design\n## Contracts\nfoo')).toEqual({
       present: false,
       nonEmpty: false
     });
     expect(hasValidMigrationSection('## Migration & Compatibility\n<!-- comment only -->')).toEqual({
+      present: true,
+      nonEmpty: false
+    });
+    expect(
+      hasValidMigrationSection(
+        '## Migration & Compatibility\n- **Database / Schema Migration**: TBD\n- **API**: None'
+      )
+    ).toEqual({
+      present: true,
+      nonEmpty: false
+    });
+    expect(
+      hasValidMigrationSection('## Migration & Compatibility\n- **Database**: TODO: fill later')
+    ).toEqual({
       present: true,
       nonEmpty: false
     });
@@ -85,25 +101,60 @@ describe('spec-parser', () => {
     });
   });
 
-  it('merges delta spec into domain baseline while preserving REMOVED tombstones', () => {
+  it('resolves lowercase sub-test-items upward to parent requirement without cross-matching siblings', () => {
+    const entries = parseSpecEntries(
+      '- **LOT-A1**: Create lot\n- **LOT-A2a**: Existing sub-clause\n',
+      'spec.md'
+    );
+    const map = new Map(entries.map((e) => [e.id, e]));
+
+    expect(getParentSpecId('LOT-A1')).toBeUndefined();
+    expect(getParentSpecId('LOT-A1b')).toBe('LOT-A1');
+    expect(resolveSpecEntry('LOT-A1a', map)?.id).toBe('LOT-A1');
+    expect(resolveSpecEntry('LOT-A2a', map)?.id).toBe('LOT-A2a');
+    expect(resolveSpecEntry('LOT-A2b', map)).toBeUndefined();
+  });
+
+  it('merges delta spec into domain baseline while preserving multi-line blocks, headings, and REMOVED tombstones', () => {
     const base = [
       '# core: Specification',
-      '- **CORE-A1**: Original behavior',
-      '- **CORE-A2**: Deprecated behavior'
+      '',
+      '### CORE-A1: Original heading spec',
+      'Old line 1',
+      'Old line 2',
+      '',
+      '- **CORE-A2**: Deprecated behavior',
+      '  Old bullet detail'
     ].join('\n');
 
     const delta = [
       '## ADDED',
-      '- **CORE-A3**: New behavior',
+      '### CORE-A3: New heading spec',
+      '- Given input X',
+      '- Then return Y',
+      '',
+      '- **CORE-A4**: New multi-line bullet',
+      '  - Sub-clause 1',
+      '  - Sub-clause 2',
+      '',
       '## MODIFIED',
-      '- **CORE-A1**: Updated behavior',
+      '### CORE-A1: Updated heading spec',
+      'New single line only',
+      '',
       '## REMOVED',
-      '- **CORE-A2**: Deprecated behavior'
+      '- **CORE-A2**: Deprecated behavior',
+      '  Replaced by CORE-A3'
     ].join('\n');
 
     const merged = mergeDeltaMarkdown(base, delta, 'feat-42-update');
-    expect(merged).toContain('- **CORE-A1**: Updated behavior');
-    expect(merged).toContain('- **CORE-A2**: Deprecated behavior [REMOVED in feat-42-update]');
-    expect(merged).toContain('- **CORE-A3**: New behavior');
+    expect(merged).toContain('### CORE-A1: Updated heading spec\nNew single line only');
+    expect(merged).not.toContain('Old line 1');
+    expect(merged).not.toContain('Old line 2');
+    expect(merged).toContain(
+      '- **CORE-A2**: Deprecated behavior [REMOVED in feat-42-update]\n  Replaced by CORE-A3'
+    );
+    expect(merged).not.toContain('Old bullet detail');
+    expect(merged).toContain('### CORE-A3: New heading spec\n- Given input X\n- Then return Y');
+    expect(merged).toContain('- **CORE-A4**: New multi-line bullet\n  - Sub-clause 1\n  - Sub-clause 2');
   });
 });

@@ -92,17 +92,6 @@
       ]
     },
     {
-      "skill": "rc-principles",
-      "positive": [
-        "core engineering invariants: encode lessons in structure, prove it works, boundary and type discipline",
-        "guard the context window and sequence verifiable units"
-      ],
-      "negative": [
-        "generate PR draft and conventional commit",
-        "run Chrome DevTools accessibility check"
-      ]
-    },
-    {
       "skill": "rc-debug",
       "positive": [
         "systematic root-cause debugging and hypothesis falsification for failing tests and Kubernetes pod crashes",

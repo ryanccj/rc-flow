@@ -9,6 +9,7 @@ import {
   type TestPlanEntry
 } from '../core/spec-schema.js';
 import {
+  getParentSpecId,
   hasValidMigrationSection,
   parseDomainRegistry,
   parseSkillFrontmatter,
@@ -16,6 +17,7 @@ import {
   parseTasksFile,
   parseTestPlanEntries,
   pathExists,
+  resolveSpecEntry,
   scanCoversInProject
 } from '../core/spec-parser.js';
 import { recordTelemetry } from '../core/telemetry.js';
@@ -198,7 +200,8 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
               severity: 'error',
               code: 'EMPTY_MIGRATION_SECTION',
               file: path.join(relChange, 'design.md'),
-              message: '"## Migration & Compatibility" in design.md cannot be empty.'
+              message:
+                '"## Migration & Compatibility" in design.md cannot be empty or contain unresolved TBD/TODO placeholders.'
             });
           }
         }
@@ -260,10 +263,13 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
 
   const coverRefs = hasSpecs ? await scanCoversInProject(rootDir) : [];
   const coveredIds = new Set<string>();
+  const coveredParentIds = new Set<string>();
 
   for (const ref of coverRefs) {
     coveredIds.add(ref.id);
-    const spec = specById.get(ref.id);
+    const parentId = getParentSpecId(ref.id);
+    if (parentId) coveredParentIds.add(parentId);
+    const spec = resolveSpecEntry(ref.id, specById);
     if (!spec) {
       errors.push({
         severity: 'error',
@@ -283,21 +289,27 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
     }
   }
 
-  // Check L1 test items coverage
+  // Check all non-removed test plan items (L1/L2/L3) against declared specs and L1 coverage
   const activeL1Ids = new Set<string>();
   for (const t of allTestEntries) {
-    if (t.tier === 'L1' && !t.removed) {
+    if (t.removed) continue;
+    const resolvedSpec = resolveSpecEntry(t.id, specById);
+    if (!resolvedSpec) {
+      errors.push({
+        severity: 'error',
+        code: 'TEST_PLAN_UNKNOWN_SPEC_ID',
+        file: t.file,
+        line: t.line,
+        message: `test.md references Spec ID "${t.id}" not declared in any spec.md.`
+      });
+    }
+    if (t.tier === 'L1') {
       activeL1Ids.add(t.id);
-      if (!specById.has(t.id)) {
-        errors.push({
-          severity: 'error',
-          code: 'TEST_PLAN_UNKNOWN_SPEC_ID',
-          file: t.file,
-          line: t.line,
-          message: `test.md references Spec ID "${t.id}" not declared in any spec.md.`
-        });
-      }
-      if (!coveredIds.has(t.id)) {
+      const isSubItem = getParentSpecId(t.id) !== undefined;
+      const isCovered = isSubItem
+        ? coveredIds.has(t.id)
+        : coveredIds.has(t.id) || coveredParentIds.has(t.id);
+      if (!isCovered) {
         warnings.push({
           severity: 'warning',
           code: 'UNCOVERED_L1_SPEC',
@@ -330,7 +342,10 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
     }
   }
 
-  const coveredL1Count = [...activeL1Ids].filter((id) => coveredIds.has(id)).length;
+  const coveredL1Count = [...activeL1Ids].filter((id) => {
+    const isSubItem = getParentSpecId(id) !== undefined;
+    return isSubItem ? coveredIds.has(id) : coveredIds.has(id) || coveredParentIds.has(id);
+  }).length;
   const removedCount = [...specById.values()].filter((s) => s.removed).length;
   const ok = errors.length === 0 && (!options.strict || warnings.length === 0);
 

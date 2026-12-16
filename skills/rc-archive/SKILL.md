@@ -24,8 +24,9 @@ Promote completed change deltas into the permanent domain source of truth (`spec
    - Run `rc archive <change-id>`.
    - This merges `delta/<domain>/spec.md` and `delta/<domain>/test.md` into `specs/domains/<domain>/`, moves the change folder to `specs/archive/YYYY-MM-DD-<change-id>/`, and re-runs `rc lint` across the entire repo.
 
-3. **Reconcile Architecture Notes (if needed)**
-   - If `design.md` introduced durable architectural contracts or ADRs, summarize them concisely into `specs/domains/<domain>/design.md` (keep it tight; full historical rationale stays in `specs/archive/`).
+3. **Reconcile Architecture Notes & `docs/` (Avoid Dual Truth)**
+   - Keep `specs/domains/<domain>/` focused on `spec.md` and `test.md`. Only add a thin `specs/domains/<domain>/design.md` for critical agent-facing contract invariants or links to `docs/`—never duplicate full architecture narratives maintained in `docs/`.
+   - If the change altered system topology, public contracts, or operator workflows, update the matching `docs/` page (or log `rc finding` so `docs/` stays aligned with `specs/`).
 
 4. **Post-Archive Hygiene Check**
    - Inspect `git diff specs/` to verify the merged domain files read cleanly and preserve all permanent Spec IDs.

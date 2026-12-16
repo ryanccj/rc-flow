@@ -87,10 +87,10 @@ export async function runNewChange(options: NewChangeOptions): Promise<NewChange
 <!-- Compare at least two candidate shapes for non-trivial changes and explain why this shape wins. -->
 
 ## Migration & Compatibility
-<!-- Mandatory section checked by \`rc lint\`. State "None" explicitly if no migration is needed. -->
-- **Database / Schema Migration**: None
-- **API / Contract Backward Compatibility**: None
-- **K8s / Deployment Rollout & Rollback Plan**: None
+<!-- Mandatory section checked by \`rc lint\`. Replace TBD with concrete steps or explicit "None". -->
+- **Database / Schema Migration**: TBD
+- **API / Contract Backward Compatibility**: TBD
+- **K8s / Deployment Rollout & Rollback Plan**: TBD
 `;
 
   const tasksContent = isBug

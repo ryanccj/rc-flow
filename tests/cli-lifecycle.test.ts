@@ -29,9 +29,12 @@ describe('rc-flow full CLI lifecycle', () => {
   it('runs init -> new -> lint -> apply(plan) -> finding -> pr -> archive -> post-archive lint', async () => {
     const dir = await makeTempRepo();
 
-    // 1. init
+    // 1. init (excludes internal rc-eval and consolidated rc-principles -> 12 user-facing skills)
     const initRes = await runInit({ rootDir: dir, skills: 'all' });
-    expect(initRes.installedSkills.length).toBe(14);
+    expect(initRes.installedSkills.length).toBe(12);
+    expect(initRes.installedSkills).not.toContain('rc-eval');
+    expect(initRes.installedSkills).not.toContain('rc-principles');
+    expect(initRes.installedSkills).toContain('rc-tidy');
     expect(initRes.links.every((l) => l.state === 'ok')).toBe(true);
 
     // 2. new change
@@ -44,8 +47,19 @@ describe('rc-flow full CLI lifecycle', () => {
     });
     expect(newRes.changeId).toBe('feat-101-batch-inference');
 
-    // Author delta spec, delta test, and a real test file with # Covers:
     const changeDir = path.join(dir, 'specs', 'changes', newRes.changeId);
+
+    // Freshly scaffolded change has TBD Migration placeholders and MUST fail rc lint
+    const lintDefaultTbd = await runLint({ rootDir: dir, changeId: newRes.changeId });
+    expect(lintDefaultTbd.ok).toBe(false);
+    expect(lintDefaultTbd.errors.map((e) => e.code)).toContain('EMPTY_MIGRATION_SECTION');
+
+    // Fill design.md Migration section explicitly
+    const designPath = path.join(changeDir, 'design.md');
+    const designRaw = await fs.readFile(designPath, 'utf8');
+    await fs.writeFile(designPath, designRaw.replaceAll(': TBD', ': None'), 'utf8');
+
+    // Author delta spec (parent ID), delta test (sub-test-items a/b + L2 c), and tests with # Covers:
     await fs.writeFile(
       path.join(changeDir, 'delta', 'core', 'spec.md'),
       '# Delta Spec\n\n## ADDED\n- **CORE-A1**: Batch endpoint must return per-item status.\n',
@@ -53,23 +67,49 @@ describe('rc-flow full CLI lifecycle', () => {
     );
     await fs.writeFile(
       path.join(changeDir, 'delta', 'core', 'test.md'),
-      '# Delta Test\n\n## ADDED\n- [L1] **CORE-A1**: Unit test verifying batch response array.\n',
+      [
+        '# Delta Test',
+        '',
+        '## ADDED',
+        '- [L1] **CORE-A1a**: Unit test verifying valid batch response array.',
+        '- [L1] **CORE-A1b**: Unit test verifying partial failure payload.',
+        '- [L2] **CORE-A1c**: API E2E batch endpoint smoke test.'
+      ].join('\n') + '\n',
       'utf8'
     );
     await fs.mkdir(path.join(dir, 'tests'), { recursive: true });
+    // Covering only parent CORE-A1 and CORE-A1a MUST leave CORE-A1b uncovered
     await fs.writeFile(
       path.join(dir, 'tests', 'batch.test.ts'),
-      '// Covers: CORE-A1\nexport const ok = true;\n',
+      '// Covers: CORE-A1, CORE-A1a\nexport const ok = true;\n',
       'utf8'
     );
 
-    // 3. lint should pass strictly with 1/1 L1 coverage
+    const lintPartial = await runLint({ rootDir: dir, changeId: newRes.changeId, strict: true });
+    expect(lintPartial.ok).toBe(false);
+    expect(lintPartial.errors).toEqual([]);
+    expect(lintPartial.warnings.map((w) => w.code)).toEqual(['UNCOVERED_L1_SPEC']);
+    expect(lintPartial.warnings[0]?.message).toContain('CORE-A1b');
+
+    // rc pr MUST block when L1 requirements are uncovered
+    const prBlocked = await runPr({ rootDir: dir, changeId: newRes.changeId });
+    expect(prBlocked.lintOk).toBe(false);
+    expect(prBlocked.markdown).toContain('FAIL');
+
+    // Cover CORE-A1b as well -> strict lint and rc pr both pass
+    await fs.writeFile(
+      path.join(dir, 'tests', 'batch.test.ts'),
+      '// Covers: CORE-A1a, CORE-A1b\nexport const ok = true;\n',
+      'utf8'
+    );
+
+    // 3. lint should pass strictly with 2/2 L1 coverage
     const lintBefore = await runLint({ rootDir: dir, changeId: newRes.changeId, strict: true });
     expect(lintBefore.ok).toBe(true);
-    expect(lintBefore.stats.coveredL1Items).toBe(1);
-    expect(lintBefore.stats.l1TestItems).toBe(1);
+    expect(lintBefore.stats.coveredL1Items).toBe(2);
+    expect(lintBefore.stats.l1TestItems).toBe(2);
 
-    // 4. apply dry-run plan builds fresh-context bundle
+    // 4. apply dry-run plan builds fresh-context bundles (including updated copilot CLI)
     const applyPlan = await buildApplyPlan({
       rootDir: dir,
       changeId: newRes.changeId,
@@ -78,6 +118,15 @@ describe('rc-flow full CLI lifecycle', () => {
     });
     expect(applyPlan.command).toBe('agy');
     expect(applyPlan.contextFiles).toContain('specs/changes/feat-101-batch-inference/design.md');
+
+    const copilotPlan = await buildApplyPlan({
+      rootDir: dir,
+      changeId: newRes.changeId,
+      tool: 'copilot',
+      model: 'gpt-5'
+    });
+    expect(copilotPlan.command).toBe('copilot');
+    expect(copilotPlan.args.slice(0, 3)).toEqual(['--model', 'gpt-5', '-i']);
 
     // 5. finding capture
     const finding = await runFinding({
@@ -109,15 +158,22 @@ describe('rc-flow full CLI lifecycle', () => {
     expect(status.archivedCount).toBe(1);
   });
 
-  it('catches orphan Covers IDs and missing Migration sections in rc lint', async () => {
+  it('catches orphan Covers IDs, L2/L3 unknown Spec IDs, and missing Migration sections in rc lint', async () => {
     const dir = await makeTempRepo();
-    await runInit({ rootDir: dir, skills: 'core' });
+    const initCore = await runInit({ rootDir: dir, skills: 'core' });
+    expect(initCore.installedSkills).toContain('rc-tidy');
+    expect(initCore.installedSkills).not.toContain('rc-principles');
+    expect(initCore.installedSkills).not.toContain('rc-eval');
+
     const newRes = await runNewChange({ rootDir: dir, type: 'bug', id: '7', slug: 'bad-doc' });
+    const changeDir = path.join(dir, 'specs', 'changes', newRes.changeId);
 
     // Remove Migration section from design.md
+    await fs.writeFile(path.join(changeDir, 'design.md'), '# Design\n\n## Contracts\nOnly contracts.\n', 'utf8');
+    // Reference unknown Spec ID in an L2 test item
     await fs.writeFile(
-      path.join(dir, 'specs', 'changes', newRes.changeId, 'design.md'),
-      '# Design\n\n## Contracts\nOnly contracts.\n',
+      path.join(changeDir, 'delta', 'core', 'test.md'),
+      '# Delta Test\n\n## ADDED\n- [L2] **CORE-Z88**: Unknown L2 test reference.\n',
       'utf8'
     );
     // Add orphan Covers annotation
@@ -129,5 +185,31 @@ describe('rc-flow full CLI lifecycle', () => {
     const codes = report.errors.map((e) => e.code);
     expect(codes).toContain('MISSING_MIGRATION_SECTION');
     expect(codes).toContain('ORPHAN_COVER_ID');
+    expect(codes).toContain('TEST_PLAN_UNKNOWN_SPEC_ID');
+  });
+
+  it('aborts archive before mutating specs/domains/ when archive target already exists', async () => {
+    const dir = await makeTempRepo();
+    await runInit({ rootDir: dir, skills: 'core' });
+    const newRes = await runNewChange({ rootDir: dir, type: 'feat', id: '55', slug: 'collide' });
+    const changeDir = path.join(dir, 'specs', 'changes', newRes.changeId);
+
+    await fs.writeFile(
+      path.join(changeDir, 'delta', 'core', 'spec.md'),
+      '# Delta\n\n## ADDED\n- **CORE-B1**: Should not be merged on archive collision.\n',
+      'utf8'
+    );
+
+    const today = new Date().toISOString().slice(0, 10);
+    await fs.mkdir(path.join(dir, 'specs', 'archive', `${today}-${newRes.changeId}`), {
+      recursive: true
+    });
+
+    await expect(runArchive({ rootDir: dir, changeId: newRes.changeId })).rejects.toThrow(
+      /Archive target already exists/
+    );
+
+    // specs/domains/core/spec.md must NOT have been created/mutated
+    await expect(fs.access(path.join(dir, 'specs', 'domains', 'core', 'spec.md'))).rejects.toThrow();
   });
 });

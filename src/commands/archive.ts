@@ -32,11 +32,15 @@ export async function runArchive(options: ArchiveOptions): Promise<ArchiveResult
   const archiveRel = path.join('specs', 'archive', `${today}-${options.changeId}`);
   const archiveAbs = path.join(rootDir, archiveRel);
 
+  if (!options.dryRun && (await pathExists(archiveAbs))) {
+    throw new Error(`Archive target already exists: ${archiveRel}`);
+  }
+
   const deltaFiles = await glob('delta/*/{spec,test}.md', { cwd: changeDir, onlyFiles: true });
   const mergedFiles: string[] = [];
 
   for (const relDelta of deltaFiles.sort()) {
-    const parts = relDelta.split(path.sep);
+    const parts = relDelta.split(/[\\/]/);
     const domain = parts[1];
     const fileName = parts[2];
     if (!domain || !fileName) continue;
@@ -61,9 +65,6 @@ export async function runArchive(options: ArchiveOptions): Promise<ArchiveResult
 
   if (!options.dryRun) {
     await fs.mkdir(path.dirname(archiveAbs), { recursive: true });
-    if (await pathExists(archiveAbs)) {
-      throw new Error(`Archive target already exists: ${archiveRel}`);
-    }
     await fs.rename(changeDir, archiveAbs);
   }
 

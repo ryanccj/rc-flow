@@ -22,7 +22,7 @@ Implement `specs/changes/<change-id>/tasks.md` one verifiable unit at a time wit
 ## Execution Loop (Per Task in `tasks.md`)
 Apply **sequence-verifiable-units** and **test-behavior-not-implementation**:
 1. **Subtract before adding**: Remove dead code or obsolete stubs in scope first.
-2. **RED (L1 Test First)**: Write a focused L1 test asserting user/caller-observable behavior (never test private internals or mock away the unit under test). Add `# Covers: <SPEC-ID>` (or `// Covers: <SPEC-ID>`) at the top of the test file or test block. Run the test and confirm it fails for the right reason.
+2. **RED (L1 Test First)**: Write a focused L1 test asserting user/caller-observable behavior (never test private internals or mock away the unit under test). Add `# Covers: <SPEC-ID>` (or `// Covers: <SPEC-ID>`) matching the exact ID or sub-test-item (`LOT-A1a`) from `test.md`. Run the test and confirm it fails for the right reason.
 3. **GREEN (Minimal Implementation)**: Write the smallest clean code matching `design.md` contracts until the L1 test and existing suite pass.
 4. **REFACTOR**: Clean up clarity without changing behavior; re-run tests to confirm green.
 5. **CHECK OFF**: Mark the task `[x]` in `tasks.md` ONLY after observing real green command output. Do NOT start the next task while any prior unit is red.

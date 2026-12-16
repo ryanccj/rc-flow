@@ -84,8 +84,10 @@ export async function buildApplyPlan(options: ApplyOptions): Promise<ApplyPlan> 
       args.push(prompt);
       break;
     case 'copilot':
-      command = 'gh';
-      args = ['copilot', 'suggest', '-t', 'shell', prompt];
+      command = 'copilot';
+      args = [];
+      if (options.model) args.push('--model', options.model);
+      args.push('-i', prompt);
       break;
   }
 

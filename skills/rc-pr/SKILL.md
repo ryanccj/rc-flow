@@ -23,6 +23,7 @@ Package a reviewed change into a clean, reviewer-friendly commit and Pull/Merge 
    - Inspect `git status` and `git diff --stat` to confirm no stray debug files, untracked scratch logs, or unintended edits outside scope.
    - Run the project's CI-equivalent local checks (build, typecheck, linter, L1 tests).
    - Confirm `Migration & Compatibility` notes cover rollout order, DB migration safety, and rollback steps.
+   - If public architecture, workflows, or external interfaces changed, check whether human-facing `docs/` need an update (or log `rc finding` to sync later).
 
 3. **Draft Clean Atomic Commit(s) & PR Body**
    - Polish `pr-draft.md` into a concise, high-signal PR description:

@@ -93,13 +93,12 @@ rc archive feat-101-batch-inference
 ├── CLAUDE.md -> AGENTS.md                           # 細粒度軟連結（Claude Code）
 ├── .github/copilot-instructions.md -> ../AGENTS.md  # 細粒度軟連結（Copilot）
 ├── .agents/skills/                                  # rc-flow 技能 + 專案專屬外掛（如 k8s-verify）
-├── .claude/skills -> ../.agents/skills              # 細粒度軟連結（絕不覆蓋 .claude/settings*.json）
+├── .claude/skills/<name> -> ../../.agents/skills/<name> # 逐技能軟連結（不覆蓋既有自訂技能與 settings*.json）
 └── specs/
     ├── README.md                                    # Domain 代號總表（最多 4 碼大寫：LOT, INF, K8S）
     ├── domains/<domain>/
-    │   ├── spec.md                                  # 永久編號（LOT-A1b）；刪除標 [REMOVED] 不重編
-    │   ├── design.md                                # 核心架構契約與決策紀錄
-    │   └── test.md                                  # L1 / L2 / L3 測試覆蓋總表
+    │   ├── spec.md                                  # 永久編號（LOT-A1）；刪除標 [REMOVED] 不重編
+    │   └── test.md                                  # L1 / L2 / L3 測試覆蓋總表（支援子測項 LOT-A1a/b）
     ├── changes/<type>-<id>-<slug>/
     │   ├── proposal.md                              # 動機、範圍、關聯 Issue / 研究報告
     │   ├── design.md                                # Architect 契約設計 + 必填 Migration 相容性區塊
@@ -111,12 +110,12 @@ rc archive feat-101-batch-inference
 ```
 
 ### 核心結構防呆（由 `rc lint` 確定性把關）
-- **永久規格編號（`<CODE>-<大寫章節><流水號>[小寫子條款]`，如 `LOT-A1b`）**：刪除需求時只標記 `[REMOVED]`、絕不重編，讓 Issue、Git Log 與測試檔開頭的 `# Covers: LOT-A1` 註解永久有效。
+- **永久規格編號（`<CODE>-<大寫章節><流水號>`，如 `LOT-A1`；子測項 `LOT-A1a`/`LOT-A1b` 向上匹配）**：刪除需求時只標記 `[REMOVED]`、絕不重編，讓 Issue、Git Log 與測試檔開頭的 `# Covers: LOT-A1a` 註解永久有效。
 - **L1 / L2 / L3 測試三級分層**：
   - **L1（單元 / Mock 整合測試）**：在 `rc-apply` 階段隨每個任務以 TDD 完成，並以 `# Covers: <ID>` 或 `// Covers: <ID>` 註解對應規格。
   - **L2（E2E / API / 瀏覽器 / K8s / 真實推論引擎）**：透過專案內部專屬外掛技能（參考 `templates/project-overlay/`）對真實環境驗證，禁止以 Mock 冒充通過。
   - **L3（硬體 / 桌面 GUI / 人工驗收）**：明確列出待人工簽核項目。
-- **強制 Migration & Compatibility 檢查**：每份 `design.md` 必須明確說明資料庫 Migration、K8s 滾動更新向後相容性與回滾方案（不適用需明寫 `None`，留空或遺漏將被 `rc lint` 攔截）。
+- **強制 Migration & Compatibility 檢查**：每份 `design.md` 預設為 `TBD`，必須明確說明資料庫 Migration、K8s 滾動更新向後相容性與回滾方案（不適用需明寫 `None`，留空或未清除 `TBD`/`TODO` 將被 `rc lint` 攔截）。
 - **雙層 Lint 棘輪機制**：`rc lint` 負責工作流結構防呆；`rc-review` 則將反覆出現的 AI 壞習慣升級為專案本身的 Linter 或型別約束（`encode-lessons-in-structure`）。
 
 ---
@@ -126,15 +125,15 @@ rc archive feat-101-batch-inference
 | 開發工具 | 規則檔載入方式 | 技能目錄 | 乾淨 Context 與角色隔離機制 |
 | :--- | :--- | :--- | :--- |
 | **Antigravity (`agy`)** | `AGENTS.md`（原生） | `.agents/skills/`（原生） | 原生 Subagent + `rc apply --tool agy` |
-| **Claude Code** | `CLAUDE.md -> AGENTS.md` | `.claude/skills -> ../.agents/skills` | 原生 Subagent + `rc apply --tool claude` |
+| **Claude Code** | `CLAUDE.md -> AGENTS.md` | `.claude/skills/<name> -> ../../.agents/skills/<name>` | 原生 Subagent + `rc apply --tool claude` |
 | **Codex** | `AGENTS.md`（原生） | `.agents/skills/`（原生） | `rc apply --tool codex` + 分階段角色協議 |
-| **GitHub Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | 分階段角色協議 + `/new` 切換提示 |
+| **GitHub Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + 分階段角色協議 |
 
-> **為何採「細粒度軟連結」？** `rc link` 只連結 `CLAUDE.md` 與 `.claude/skills`，絕不把整個 `.claude/` 目錄直接軟連結，確保各人的 `.claude/settings.local.json` 與工具專屬 Hook 安全不受干擾。
+> **為何採「逐技能細粒度軟連結」？** `rc link` 只連結 `CLAUDE.md` 與個別 `.claude/skills/<name>`，絕不把整個 `.claude/` 或 `.claude/skills/` 目錄直接軟連結或刪除，確保各人的 `.claude/settings.local.json`、Hook 與專案既有的自訂 Claude Skills 完全不受干擾。
 
 ---
 
-## 完整技能總覽（14 個全英文 Skills）
+## 完整技能總覽（13 個全英文 Skills）
 
 > 所有 `SKILL.md` 皆以精煉英文撰寫以兼顧跨模型理解精度與 Token 效率。
 
@@ -150,15 +149,14 @@ rc archive feat-101-batch-inference
 | [`rc-pr`](./skills/rc-pr/SKILL.md) | CI/CD 就緒檢查、回滾/Migration 檢核、產出標準 Conventional Commit 與 PR/MR 草稿 |
 | [`rc-archive`](./skills/rc-archive/SKILL.md) | 確定性合併 `delta/`（`spec.md` + `test.md`）、歸檔、歸檔後 `rc lint` 與領域膨脹提醒 |
 
-### 支援技能（6 個）
+### 支援技能（5 個）
 | 技能 | 職責 |
 | :--- | :--- |
-| [`rc-principles`](./skills/rc-principles/SKILL.md) | 10 條高度濃縮的不可妥協工程原則 |
 | [`rc-debug`](./skills/rc-debug/SKILL.md) | 系統化假設證偽除錯迴圈（適用分散式服務、K8s 與非同步競態問題） |
 | [`rc-tidy`](./skills/rc-tidy/SKILL.md) | 定期規格維護與漸進式領域整併（維持 10–20 領域，確保 `# Covers:` 零斷鏈） |
 | [`rc-web-audit`](./skills/rc-web-audit/SKILL.md) | 選配前端專業稽核（Core Web Vitals 效能、WCAG 2.2 AA 無障礙、Chrome DevTools 實測） |
 | [`rc-overlay-guide`](./skills/rc-overlay-guide/SKILL.md) | 在公司專案內編寫專屬 L2/L3 驗證外掛（如 `k8s-verify`、`inference-smoke-test`）的指南，避免污染個人 Repo |
-| [`rc-eval`](./skills/rc-eval/SKILL.md) | 持續三層評估、**Frontier Model 飄移偵測**（同時偵測退化與可精簡的冗餘規則）、外部專案 A/B 跑分與人工核准的技能自我優化 |
+| [`rc-eval`](./skills/rc-eval/SKILL.md) | *（僅維護 `rc-flow` 本身使用，預設不安裝進目標專案）* 持續三層評估、**Frontier Model 飄移偵測**、外部專案 A/B 跑分與人工核准的技能自我優化 |
 
 ---
 
@@ -166,7 +164,7 @@ rc archive feat-101-batch-inference
 
 `rc-flow` 內建三層評估框架，確保每一條技能文字都對得起它消耗的 Context Token：
 - **Tier 1（免費、CI）**：驗證 Frontmatter 格式、全英文規範與行數/Token 預算（`npm run eval:tier1`）。
-- **Tier 2（免費、CI）**：以詞幹化 TF-IDF 檢查 14 個技能的觸發精準度與描述碰撞（`npm run eval:tier2`）。
+- **Tier 2（免費、CI）**：以詞幹化 TF-IDF 檢查 13 個技能的觸發精準度與描述碰撞（`npm run eval:tier2`）。
 - **Tier 3A / 3B（Headless Agent 實測）**：預設以 **Antigravity（`agy` + `gemini-4-neon-medium` 基準線）**（亦支援 Claude Code / Codex）在拋棄式 Git 專案與壓力測試下執行同場競技 A/B 對決（`C1`–`C5`）與元件消融測試（`H1`–`H6`）。
 
 ```bash
@@ -216,7 +214,7 @@ node dist/evals/run-evals.js --bakeoff C3 --external references/new-repo/skills/
 | **[Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** | 以 `changes/`、`domains/`、`archive/` 分離現況與增量規格的 SDD 狀態機，以及 TypeScript CLI 設計。 | 補齊永久 Spec ID（`LOT-A1b` 與 `[REMOVED]` 標記）、`delta/test.md`（L1/L2/L3）、`# Covers:` 確定性 `rc lint`、強制 Migration 檢查、`findings/` 與 `rc-tidy` 領域整併。 |
 | **[obra/superpowers](https://github.com/obra/superpowers)** | `brainstorming`、嚴謹的 Red-Green-Refactor `test-driven-development`、`systematic-debugging`、`verification-before-completion` 與 Subagent 隔離概念。 | 徹底拔除強制 `using-git-worktrees` 綁定；將嚴格 TDD 聚焦於 `rc-apply` 的逐任務 L1 切片（L2/L3 獨立驗證）；為單會話工具提供平滑降級協議。 |
 | **[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)** | `interview-me`、`incremental-implementation`、`deprecation-and-migration`、`code-simplification`、前端 WebPerf/A11y/DevTools 稽核，以及**三層 `evals/` 評估架構**。 | 將原本 300–400 行的長提示詞大幅壓縮至約 40–55 行；把執行流程錨定於持久化 `specs/`；將 `evals/` 擴充支援 `agy`/Claude/Codex、A/B 對決與模型飄移基準快照。 |
-| **[backnotprop/pstack](https://github.com/backnotprop/pstack)** 與 `pstack-original`（Lauren Tan / poteto） | `/architect`（先定型別與介面骨架）、`/interrogate`（只保留實測證實缺陷的對抗審查）、`/blast-radius`、`/no-prose`（盲審消融與精簡）、`/correct`（結構化 Lint 棘輪）、`/benchmark-checklist`、`create-verification-skill` 與核心工程原則（`encode-lessons-in-structure`、`prove-it-works`、`sequence-verifiable-units` 等）。 | 將 60+ 個技能淬鍊收斂進核心技能群（`rc-principles`、`rc-plan`、`rc-review`、`rc-overlay-guide`、`rc-eval`）；以跨工具角色協議取代 Cursor 綁定的多模型設定。 |
+| **[backnotprop/pstack](https://github.com/backnotprop/pstack)** 與 `pstack-original`（Lauren Tan / poteto） | `/architect`（先定型別與介面骨架）、`/interrogate`（只保留實測證實缺陷的對抗審查）、`/blast-radius`、`/no-prose`（盲審消融與精簡）、`/correct`（結構化 Lint 棘輪）、`/benchmark-checklist`、`create-verification-skill` 與核心工程原則（`encode-lessons-in-structure`、`prove-it-works`、`sequence-verifiable-units` 等）。 | 將 60+ 個技能淬鍊收斂進 `AGENTS.md` 常駐原則與核心技能群（`rc-plan`、`rc-review`、`rc-overlay-guide`、`rc-eval`）；以跨工具角色協議取代 Cursor 綁定的多模型設定。 |
 | **[mattpocock/skills](https://github.com/mattpocock/skills)** | `grill-me`、雙軸 `code-review`（Standards + Spec 對齊）、俐落的 `pr` 格式、垂直切片 `tdd`、Deep Module 設計觀念與 `writing-for-agents` 寫作原則。 | 僅精選高訊號工程模式，排除個人寫作、課程與外部追蹤器綁定技能以防雜訊膨脹。 |
 | **[autoresearch](https://github.com/uditgoenka/autoresearch)** | 有上限的指標尋優迴圈（`results.tsv`、安全不變量）、**`fork-and-flush`** 平台期脫困、**`behavior-preserving-optimization`** 行為保留護欄、`regression` 穩定性閘門與確定性腳本邊界。 | 整合為軌道 B（`rc-research` → `specs/research/`）並銜接回軌道 A（`rc-plan`），讓實驗勝出方案必經正式規格、Migration 與審查才進主線。 |
 | **[Auto-claude-code-research-in-sleep (ARIS)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)** | `ablation-planner`、`experiment-audit`（防實驗作弊稽核）、`integrity-forensics`、`system-profile` 與人工核准制的技能自我優化（`meta-optimize` / `meta-apply`）。 | 排除約 70 個純學術論文/專利/LaTeX 發表技能；將 GPU/SSH 任務佇列與 WandB 監控列為 Future Work／專案內部外掛。 |

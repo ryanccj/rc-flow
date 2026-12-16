@@ -17,41 +17,101 @@ export interface LinkStatus {
   detail: string;
 }
 
+export interface GitignoreWarning {
+  code: 'MISSING_RC_FLOW_IGNORE' | 'IGNORED_SHARED_SKILLS';
+  message: string;
+}
+
+const STATIC_HARNESS_LINKS: LinkSpec[] = [
+  {
+    harness: 'Claude Code (instructions)',
+    linkPath: 'CLAUDE.md',
+    targetRelative: 'AGENTS.md',
+    isDir: false
+  },
+  {
+    harness: 'GitHub Copilot (instructions)',
+    linkPath: path.join('.github', 'copilot-instructions.md'),
+    targetRelative: path.join('..', 'AGENTS.md'),
+    isDir: false
+  }
+];
+
+async function listManagedSkillNames(rootDir: string): Promise<string[]> {
+  const skillsDir = path.join(rootDir, '.agents', 'skills');
+  if (!(await pathExists(skillsDir))) return [];
+  const entries = await fs.readdir(skillsDir, { withFileTypes: true });
+  return entries
+    .filter((e) => e.isDirectory() || e.isSymbolicLink())
+    .map((e) => e.name)
+    .sort();
+}
+
 /**
  * Granular cross-harness symlinks:
  * - Single source of truth: AGENTS.md and .agents/skills/
- * - Claude Code: CLAUDE.md -> AGENTS.md, .claude/skills -> ../.agents/skills
- *   (NEVER symlinks the entire .claude/ directory so settings.local.json and hooks stay safe)
+ * - Claude Code: CLAUDE.md -> AGENTS.md, and per-skill symlinks
+ *   .claude/skills/<name> -> ../../.agents/skills/<name>
+ *   (NEVER symlinks or deletes the entire .claude/ or .claude/skills/ directory,
+ *   so settings.local.json, hooks, and pre-existing custom skills stay safe)
  * - GitHub Copilot: .github/copilot-instructions.md -> ../AGENTS.md
  * - Codex & Antigravity: read AGENTS.md and .agents/skills/ natively
  */
-export function getHarnessLinks(): LinkSpec[] {
-  return [
-    {
-      harness: 'Claude Code (instructions)',
-      linkPath: 'CLAUDE.md',
-      targetRelative: 'AGENTS.md',
-      isDir: false
-    },
-    {
-      harness: 'Claude Code (skills)',
-      linkPath: path.join('.claude', 'skills'),
-      targetRelative: path.join('..', '.agents', 'skills'),
-      isDir: true
-    },
-    {
-      harness: 'GitHub Copilot (instructions)',
-      linkPath: path.join('.github', 'copilot-instructions.md'),
-      targetRelative: path.join('..', 'AGENTS.md'),
-      isDir: false
+export async function getHarnessLinks(rootDir: string): Promise<LinkSpec[]> {
+  const skillNames = await listManagedSkillNames(rootDir);
+  const perSkillLinks: LinkSpec[] = skillNames.map((name) => ({
+    harness: `Claude Code (skill: ${name})`,
+    linkPath: path.join('.claude', 'skills', name),
+    targetRelative: path.join('..', '..', '.agents', 'skills', name),
+    isDir: true
+  }));
+  return [...STATIC_HARNESS_LINKS, ...perSkillLinks];
+}
+
+async function inspectClaudeSkillsParent(rootDir: string): Promise<LinkStatus | undefined> {
+  const claudeSkillsAbs = path.join(rootDir, '.claude', 'skills');
+  try {
+    const stat = await fs.lstat(claudeSkillsAbs);
+    if (stat.isSymbolicLink()) {
+      const currentTarget = await fs.readlink(claudeSkillsAbs);
+      return {
+        harness: 'Claude Code (skills dir)',
+        linkPath: path.join('.claude', 'skills'),
+        targetRelative: '(per-skill symlinks)',
+        state: 'wrong-target',
+        detail: `Legacy directory symlink (points to ${currentTarget}); run \`rc link\` to migrate to safe per-skill symlinks`
+      };
     }
-  ];
+    if (!stat.isDirectory()) {
+      return {
+        harness: 'Claude Code (skills dir)',
+        linkPath: path.join('.claude', 'skills'),
+        targetRelative: '(directory)',
+        state: 'conflict-file',
+        detail: '.claude/skills exists as a regular file (expected a directory for per-skill symlinks)'
+      };
+    }
+  } catch {
+    // Missing directory is fine; syncHarnessLinks will create it on demand.
+  }
+  return undefined;
 }
 
 export async function checkHarnessLinks(rootDir: string): Promise<LinkStatus[]> {
   const results: LinkStatus[] = [];
+  const specs = await getHarnessLinks(rootDir);
+  const parentIssue = await inspectClaudeSkillsParent(rootDir);
 
-  for (const spec of getHarnessLinks()) {
+  if (parentIssue) {
+    results.push(parentIssue);
+  }
+
+  for (const spec of specs) {
+    // Avoid false conflict reports inside `.claude/skills/*` while `.claude/skills` itself is a legacy symlink or file
+    if (parentIssue && spec.linkPath.startsWith(path.join('.claude', 'skills') + path.sep)) {
+      continue;
+    }
+
     const absLink = path.join(rootDir, spec.linkPath);
     const absTarget = path.resolve(path.dirname(absLink), spec.targetRelative);
     const targetExists = await pathExists(absTarget);
@@ -118,6 +178,20 @@ export async function syncHarnessLinks(
   rootDir: string,
   options: { force?: boolean } = {}
 ): Promise<LinkStatus[]> {
+  // Safely migrate a legacy `.claude/skills` directory symlink to a real directory
+  // (only unlinks the symlink itself; never touches `.agents/skills/` or custom files).
+  const claudeSkillsAbs = path.join(rootDir, '.claude', 'skills');
+  try {
+    const stat = await fs.lstat(claudeSkillsAbs);
+    if (stat.isSymbolicLink()) {
+      await fs.unlink(claudeSkillsAbs);
+      await fs.mkdir(claudeSkillsAbs, { recursive: true });
+    }
+  } catch {
+    // Not present yet
+  }
+
+  const specs = await getHarnessLinks(rootDir);
   const statuses = await checkHarnessLinks(rootDir);
   const updated: LinkStatus[] = [];
 
@@ -127,9 +201,15 @@ export async function syncHarnessLinks(
       continue;
     }
 
+    const spec = specs.find((s) => s.linkPath === status.linkPath);
+    if (!spec) {
+      // Unresolvable parent conflict (e.g. `.claude/skills` is a regular file)
+      updated.push(status);
+      continue;
+    }
+
     const absLink = path.join(rootDir, status.linkPath);
     const absTarget = path.resolve(path.dirname(absLink), status.targetRelative);
-    const spec = getHarnessLinks().find((s) => s.linkPath === status.linkPath)!;
 
     if (status.state === 'conflict-file' && !options.force) {
       updated.push(status);
@@ -160,4 +240,54 @@ export async function syncHarnessLinks(
   }
 
   return updated;
+}
+
+/**
+ * Audit `.gitignore` (non-destructively) for two common rc-flow hazards:
+ * 1. Missing `.rc-flow/` ignore rule (local telemetry.jsonl & apply-bundles/ may get committed).
+ * 2. Blanket ignore of `.agents/` or `.claude/skills/` (prevents sharing skills via Git).
+ */
+export async function checkGitignoreHygiene(rootDir: string): Promise<GitignoreWarning[]> {
+  const warnings: GitignoreWarning[] = [];
+  const gitignorePath = path.join(rootDir, '.gitignore');
+
+  let lines: string[] = [];
+  if (await pathExists(gitignorePath)) {
+    const raw = await fs.readFile(gitignorePath, 'utf8');
+    lines = raw
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !l.startsWith('#'));
+  }
+
+  const ignoresRcFlow = lines.some((l) => /^\/?(?:\*\*\/)?\.rc-flow(?:\/\*?\*?|\/)?$/.test(l));
+  if (!ignoresRcFlow) {
+    warnings.push({
+      code: 'MISSING_RC_FLOW_IGNORE',
+      message:
+        'Add `.rc-flow/` to `.gitignore` so local telemetry.jsonl and apply-bundles/ are not committed.'
+    });
+  }
+
+  const hasAgentsNegation = lines.some((l) => /^!.*(?:\.agents\/|\.agents$)/.test(l));
+  const ignoredAgentsRule = lines.find((l) => /^\/?(?:\*\*\/)?\.agents(?:\/\*?\*?|\/)?$/.test(l));
+  if (ignoredAgentsRule && !hasAgentsNegation) {
+    warnings.push({
+      code: 'IGNORED_SHARED_SKILLS',
+      message: `.gitignore rule "${ignoredAgentsRule}" ignores shared .agents/skills/ — consider un-ignoring .agents/skills/.`
+    });
+  }
+
+  const hasClaudeSkillsNegation = lines.some((l) => /^!.*\.claude\/skills/.test(l));
+  const ignoredClaudeRule = lines.find((l) =>
+    /^\/?(?:\*\*\/)?\.claude(?:\/skills)?(?:\/\*?\*?|\/)?$/.test(l)
+  );
+  if (ignoredClaudeRule && !hasClaudeSkillsNegation) {
+    warnings.push({
+      code: 'IGNORED_SHARED_SKILLS',
+      message: `.gitignore rule "${ignoredClaudeRule}" ignores .claude/skills/ — consider un-ignoring .claude/skills/ while keeping .claude/settings.local.json ignored.`
+    });
+  }
+
+  return warnings;
 }

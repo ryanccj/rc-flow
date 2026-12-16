@@ -9,19 +9,36 @@ This repository uses **`rc-flow`** (`specs/` + `.agents/skills/`):
   `rc-explore` → `rc-plan` → `rc-gate` → *(fresh context)* `rc-apply` → `rc-review` → `rc-pr` → `rc-archive`
 - **Track B (Empirical R&D / Optimization)**:
   `rc-research` → `specs/research/` → `rc-plan`
+- **Fast-Track (Small Low-Risk Edits)**:
+  Single-file, localized edits with **no** API/DB/schema change and **no** new Spec ID may skip `rc-gate` and fresh-context launch, while still running real tests and `rc lint`.
 
 ## Non-Negotiable Rules
 
-1. **Specs & Permanent IDs**: All shipped capabilities live in `specs/domains/`. Register capability codes (≤ 4 uppercase chars) in `specs/README.md`. Never renumber deleted Spec IDs—mark them `[REMOVED]`.
-2. **Test Traceability (L1 / L2 / L3)**:
+1. **Specs & Permanent IDs**: All shipped capabilities live in `specs/domains/`. Register capability codes (≤ 4 uppercase chars) in `specs/README.md`. Never renumber deleted Spec IDs—mark them `[REMOVED]`. Use parent IDs (`LOT-A1`) in `spec.md` and optional lowercase sub-test-items (`LOT-A1a`, `LOT-A1b`) in `test.md` / `# Covers:`.
+2. **`specs/` vs `docs/` Authority**: `specs/domains/` is the Agent-first behavioral SSOT (`spec.md` + `test.md`); `docs/` is human-first architecture/onboarding narrative. If `docs/` conflicts with `specs/` or code, `specs/` and code win—log `rc finding` to sync `docs/`.
+3. **Test Traceability (L1 / L2 / L3)**:
    - **L1** (unit / mock integration): Implement per task inside `rc-apply` (TDD Red-Green-Refactor) and tag tests with `# Covers: <SPEC-ID>` or `// Covers: <SPEC-ID>`.
    - **L2** (E2E / API / browser / K8s / real service): Verify against a real environment; never claim L2 passed via mocks.
    - **L3** (hardware / manual): List explicitly for operator sign-off.
-3. **Migration & Compatibility**: Every `specs/changes/*/design.md` MUST include `## Migration & Compatibility` (write explicit `None` if N/A).
-4. **Deterministic Gate**: Run `rc lint` before opening any PR or archiving a change.
-5. **Anti-Scope-Creep**: Log unrelated bugs or tech debt discovered mid-task via `rc finding "<title>"` instead of bundling them into the current change.
-6. **Git Safety**: Never force-push, rewrite shared history, `reset --hard`, or deploy without explicit human approval.
-7. **Encode Lessons in Structure**: If an agent repeats the same mistake twice, add a type constraint, linter rule, or automated test instead of more prompt prose.
+4. **Migration & Compatibility**: Every `specs/changes/*/design.md` MUST fill `## Migration & Compatibility` (replace `TBD` with real steps or explicit `None`).
+5. **Deterministic Gate**: Run `rc lint` before opening any PR or archiving a change.
+6. **Anti-Scope-Creep**: Log unrelated bugs or tech debt discovered mid-task via `rc finding "<title>"` instead of bundling them into the current change.
+7. **Git Safety**: Never force-push, rewrite shared history, `reset --hard`, or deploy without explicit human approval.
+8. **Always-On Engineering Invariants**:
+   - **Prove It Works**: Run real checks and inspect actual output; never claim done from memory or "it compiles".
+   - **Fix Root Causes**: Trace failures to the first divergence; avoid defensive band-aids for illegitimate states.
+   - **Boundary & Type Discipline**: Validate external inputs strictly at boundaries; make illegal internal states unrepresentable.
+   - **Subtract Before Adding & Encode Lessons**: Delete dead code first, minimize reader load, and escalate repeated mistakes into **Architecture → Types → Lint → Test → Docs last**.
+
+## Verification Commands
+<!-- Fill in repo-specific commands so agents never guess how to verify changes: -->
+<!-- - Test (L1): `npm test` -->
+<!-- - Typecheck / Lint: `npm run typecheck && npm run lint` -->
+<!-- - Build: `npm run build` -->
+
+## Docs Index (Human Overview & Quick Scout)
+<!-- Link key human-facing architecture docs or runbooks under docs/ for fast onboarding: -->
+<!-- - `docs/architecture.md`: High-level system topology and data flow -->
 
 ## L2/L3 Verification Overlays (Repo-Local)
 <!-- List project-specific verification skills stored in .agents/skills/, e.g.: -->

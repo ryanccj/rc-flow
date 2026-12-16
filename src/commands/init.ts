@@ -1,6 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { syncHarnessLinks } from '../core/harness-links.js';
+import {
+  checkGitignoreHygiene,
+  syncHarnessLinks,
+  type GitignoreWarning
+} from '../core/harness-links.js';
 import { pathExists } from '../core/spec-parser.js';
 import { recordTelemetry } from '../core/telemetry.js';
 import { copyDirRecursive, getPackageRoot } from '../core/templates.js';
@@ -16,6 +20,7 @@ export interface InitResult {
   createdFiles: string[];
   installedSkills: string[];
   links: Awaited<ReturnType<typeof syncHarnessLinks>>;
+  gitignoreWarnings: GitignoreWarning[];
 }
 
 const CORE_SKILLS = [
@@ -26,9 +31,12 @@ const CORE_SKILLS = [
   'rc-review',
   'rc-pr',
   'rc-archive',
-  'rc-principles',
-  'rc-debug'
+  'rc-debug',
+  'rc-tidy'
 ];
+
+// Meta-skills intended only for maintaining rc-flow itself, not target projects
+const INTERNAL_ONLY_SKILLS = ['rc-eval'];
 
 export async function runInit(options: InitOptions): Promise<InitResult> {
   const start = Date.now();
@@ -79,6 +87,7 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     const mode = options.skills ?? 'all';
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
+      if (INTERNAL_ONLY_SKILLS.includes(entry.name)) continue;
       if (mode === 'core' && !CORE_SKILLS.includes(entry.name)) continue;
       const destSkillDir = path.join(rootDir, '.agents', 'skills', entry.name);
       await copyDirRecursive(path.join(srcSkillsDir, entry.name), destSkillDir, {
@@ -88,8 +97,9 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     }
   }
 
-  // Sync cross-harness symlinks
+  // Sync cross-harness symlinks and check .gitignore hygiene
   const links = await syncHarnessLinks(rootDir, { force: options.force });
+  const gitignoreWarnings = await checkGitignoreHygiene(rootDir);
 
   await recordTelemetry(rootDir, {
     stage: 'init',
@@ -98,5 +108,11 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     metadata: { skillsInstalled: installedSkills.length }
   });
 
-  return { createdDirs, createdFiles, installedSkills: installedSkills.sort(), links };
+  return {
+    createdDirs,
+    createdFiles,
+    installedSkills: installedSkills.sort(),
+    links,
+    gitignoreWarnings
+  };
 }

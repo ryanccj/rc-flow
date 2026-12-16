@@ -11,9 +11,9 @@ import {
 const REPO_ROOT = path.resolve(__dirname, '..');
 
 describe('rc-flow evals graders', () => {
-  it('passes Tier 1 structural, English-only, and token-budget checks on all 14 skills', async () => {
+  it('passes Tier 1 structural, English-only, and token-budget checks on all 13 skills', async () => {
     const report = await runTier1(REPO_ROOT);
-    expect(report.skillsChecked).toBe(14);
+    expect(report.skillsChecked).toBe(13);
     expect(report.ok).toBe(true);
   });
 

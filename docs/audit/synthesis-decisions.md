@@ -1,6 +1,6 @@
 # Synthesis & Architecture Decisions
 
-This document explains how the 196 individually audited skills in [skill-audit-matrix.md](./skill-audit-matrix.md) were distilled into **`rc-flow`** (1 TypeScript CLI + 8 primary workflow skills + 6 supporting skills) while eliminating duplication, prompt bloat, and harness lock-in.
+This document explains how the 196 individually audited skills in [skill-audit-matrix.md](./skill-audit-matrix.md) were distilled into **`rc-flow`** (1 TypeScript CLI + 8 primary workflow skills + 5 supporting skills) while eliminating duplication, prompt bloat, and harness lock-in.
 
 ---
 
@@ -12,7 +12,7 @@ Every major reference repository excels in one dimension and leaves a clear blin
 | :--- | :--- | :--- |
 | **`OpenSpec`** structured `changes/` + delta specs + `archive/` | Domain sprawl over time; no permanent Spec IDs; no test traceability (`tasks.md` checkboxes only); missing Migration checks; polluted context during `apply`. | `specs/domains/` + `specs/README.md` (≤4-char codes) + permanent IDs (`LOT-A1b`, `REMOVED` tombstones) + `delta/test.md` (L1/L2/L3) + `# Covers: <ID>` + mandatory `Migration & Compatibility` + deterministic `rc lint` + `rc-tidy`. |
 | **`superpowers`** `brainstorming` & strict `test-driven-development` | Hard-coupled to `using-git-worktrees`; verbose prose; rigid TDD ignores costly L2/L3 (K8s/hardware) realities. | Strip worktree dependency completely; scope strict Red-Green-Refactor TDD to **L1** per-task execution inside `rc-apply`, paired with `pstack/tdd` pragmatism and separate L2/L3 gates. |
-| **`pstack`** `/architect`, `/interrogate`, `/no-prose`, `/correct`, 24 principles | Heavy Cursor/multi-model assumptions (`setup-pstack`); 60+ skills cause discovery overhead; `/poteto-mode` fights structured spec state. | Distill top ~14 non-negotiable invariants into `rc-principles`; keep `/architect` in `rc-plan`, `/interrogate` (proven-finding rule) + `/correct` (lint ratchet) in `rc-review`, `/no-prose` blinded ablation in `rc-eval`; add graceful single-model degradation for Copilot/Codex. |
+| **`pstack`** `/architect`, `/interrogate`, `/no-prose`, `/correct`, 24 principles | Heavy Cursor/multi-model assumptions (`setup-pstack`); 60+ skills cause discovery overhead; `/poteto-mode` fights structured spec state. | Distill core invariants directly into `AGENTS.md` and stage skills (no separate `rc-principles` trigger overhead); keep `/architect` in `rc-plan`, `/interrogate` (proven-finding rule) + `/correct` (lint ratchet) in `rc-review`, `/no-prose` blinded ablation in `rc-eval`; add graceful single-model degradation for Copilot/Codex. |
 | **`agent-skills`** clean SDLC coverage, frontend audits, and 3-tier `evals/` | Stateless (no persistent domain spec truth); long 300–400 line skills; `evals/` tied to `claude -p` without A/B bake-offs or model-drift baselines. | Anchor execution to `specs/`; compress skills to high-signal concise English; generalize 3-tier `evals/` to Antigravity (`agy`), Claude Code, and Codex with A/B bake-offs, component ablation, and drift baselines. |
 | **`mattpocock/skills`** `grill-me`, two-axis `code-review`, concise `pr` & `writing-for-agents` | Sprawling 39-skill catalog mixing personal writing, courses, and external issue-tracker workflows. | Cherry-pick only the 8 highest-leverage engineering patterns (`grill-me`, Standards+Spec review axes, PR format, vertical-slice TDD, deep modules, agent-writing style). |
 | **`autoresearch`** metric loop + `fork-and-flush` + `behavior-preserving-optimization` | Ends at an experiment folder; no formal handoff into multi-person specs, migrations, or code review. | Integrate as Track B (`rc-research` → `specs/research/`) with a first-class handoff into Track A (`rc-plan`). |
@@ -24,7 +24,7 @@ Every major reference repository excels in one dimension and leaves a clear blin
 
 ### Deterministic CLI (`rc` / `rc-flow` — TypeScript, Zero Token Cost)
 Owns everything that **must never rely on LLM memory**:
-- `rc init` / `rc link` — Project scaffolding and safe granular cross-harness symlinks (`AGENTS.md`, `CLAUDE.md`, `.claude/skills`, `.github/copilot-instructions.md`, `.agents/skills`).
+- `rc init` / `rc link` — Project scaffolding and safe per-skill cross-harness symlinks (`AGENTS.md`, `CLAUDE.md`, `.claude/skills/<name>`, `.github/copilot-instructions.md`, `.agents/skills`) plus `.gitignore` hygiene checks.
 - `rc new <type> <id> <slug>` — Issue-aligned change scaffolding with `Migration & Compatibility` and L1/L2/L3 task templates.
 - `rc lint` — Structural ratchet validating capability codes, Spec IDs, `REMOVED` tombstones, multi-language `# Covers: <ID>` test annotations, uncovered L1 requirements, Migration sections, and skill frontmatter.
 - `rc apply <change-id>` — Fresh-context launcher (solving auto-`/new` across Claude Code, Codex, Copilot CLI, and Antigravity).
@@ -42,13 +42,12 @@ Owns everything that **must never rely on LLM memory**:
 7. `rc-pr` — CI/CD readiness, rollback/migration check, commit & PR/MR draft.
 8. `rc-archive` — Final verification, deterministic delta merge, post-archive lint, and domain-sprawl check.
 
-### 6 Supporting Skills (100% English)
-1. `rc-principles` — Distilled engineering invariants (always-available compass).
-2. `rc-debug` — Systematic hypothesis-falsification root-cause debugging (K8s/distributed-friendly).
-3. `rc-tidy` — Progressive domain consolidation (10–20 domains) preserving `# Covers:` integrity.
-4. `rc-web-audit` — Optional frontend WebPerf, WCAG 2.2 AA accessibility, and DevTools verification.
-5. `rc-overlay-guide` — Blueprint for authoring IP-free, repo-local L2/L3 verification skills (e.g., `k8s-verify`, `inference-smoke-test`).
-6. `rc-eval` — Continuous 3-tier evaluation, **frontier-model drift detection** (both regressions & newly prunable scaffolding), external skill A/B benchmarking, and human-gated skill optimization.
+### 5 Supporting Skills (100% English)
+1. `rc-debug` — Systematic hypothesis-falsification root-cause debugging (K8s/distributed-friendly).
+2. `rc-tidy` — Progressive domain consolidation (10–20 domains) preserving `# Covers:` integrity.
+3. `rc-web-audit` — Optional frontend WebPerf, WCAG 2.2 AA accessibility, and DevTools verification.
+4. `rc-overlay-guide` — Blueprint for authoring IP-free, repo-local L2/L3 verification skills (e.g., `k8s-verify`, `inference-smoke-test`).
+5. `rc-eval` — *(Maintainer-only; excluded from target-project `rc init`)* Continuous 3-tier evaluation, **frontier-model drift detection** (both regressions & newly prunable scaffolding), external skill A/B benchmarking, and human-gated skill optimization.
 
 ---
 

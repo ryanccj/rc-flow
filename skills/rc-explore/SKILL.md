@@ -18,7 +18,8 @@ Turn an ambiguous request into sharp, agreed requirements without modifying code
 ## Workflow
 
 1. **Scout the Ground Truth**
-   - Read `specs/README.md` and relevant `specs/domains/<domain>/spec.md` & `design.md`.
+   - Skim `docs/` (or `AGENTS.md`'s Docs Index) first if present to build a fast high-level mental model.
+   - Read `specs/README.md` and relevant `specs/domains/<domain>/spec.md` & `test.md` as the authoritative behavioral contract (if `docs/` conflicts with `specs/` or code, trust `specs/` and code).
    - Inspect touched modules across layers (Frontend, Backend, DB, Peripheral Systems, AI Inference, K8s) to surface real constraints and existing patterns.
 
 2. **Clarify Intent & Surface Hidden Assumptions**

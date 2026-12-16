@@ -67,6 +67,69 @@ export function parseDomainRegistry(content: string): {
 }
 
 /**
+ * Extract the parent Spec ID if `id` is a lowercase sub-item (e.g. `LOT-A1b` -> `LOT-A1`).
+ */
+export function getParentSpecId(id: string): string | undefined {
+  const m = id.match(SPEC_ID_REGEX);
+  if (!m || !m[4]) return undefined;
+  return `${m[1]}-${m[2]}${m[3]}`;
+}
+
+/**
+ * Resolve a Spec ID against declared specs, allowing lowercase sub-test-items
+ * (e.g. `LOT-A1a`, `LOT-A1b`) to match their parent requirement (`LOT-A1`).
+ */
+export function resolveSpecEntry(
+  id: string,
+  specById: ReadonlyMap<string, SpecEntry>
+): SpecEntry | undefined {
+  const exact = specById.get(id);
+  if (exact) return exact;
+  const parentId = getParentSpecId(id);
+  return parentId ? specById.get(parentId) : undefined;
+}
+
+export interface SpecDeclarationMatch {
+  id: string;
+  kind: 'bullet' | 'heading' | 'table';
+  headingLevel?: number;
+}
+
+/**
+ * Shared Spec ID declaration matcher used by both `parseSpecEntries` and `mergeDeltaMarkdown`.
+ * Recognizes bullets (`- **LOT-A1**: ...`, `- [L1] **LOT-A1a**: ...`),
+ * headings (`### LOT-A1 ...`), and table rows (`| LOT-A1 | ... |`).
+ */
+export function matchSpecDeclarationLine(trimmedLine: string): SpecDeclarationMatch | undefined {
+  const headingMatch = trimmedLine.match(
+    /^(#{2,6})\s+(?:\[L[123]\]\s+)?(?:\*\*|`)?([A-Z0-9]{2,4}-[A-Z]\d+[a-z]?)(?:\*\*|`)?(?:\s*[:|—–-]|\s+\[|\s|$)/
+  );
+  if (headingMatch && headingMatch[1] && headingMatch[2] && SPEC_ID_REGEX.test(headingMatch[2])) {
+    return {
+      id: headingMatch[2],
+      kind: 'heading',
+      headingLevel: headingMatch[1].length
+    };
+  }
+
+  const bulletMatch = trimmedLine.match(
+    /^[-*+]\s+(?:\[L[123]\]\s+)?(?:\*\*|`)?([A-Z0-9]{2,4}-[A-Z]\d+[a-z]?)(?:\*\*|`)?(?:\s*[:|—–-]|\s+\[|\s|$)/
+  );
+  if (bulletMatch && bulletMatch[1] && SPEC_ID_REGEX.test(bulletMatch[1])) {
+    return { id: bulletMatch[1], kind: 'bullet' };
+  }
+
+  const tableMatch = trimmedLine.match(
+    /^\|\s*(?:\[L[123]\]\s+)?(?:\*\*|`)?([A-Z0-9]{2,4}-[A-Z]\d+[a-z]?)(?:\*\*|`)?(?:\s*[:|—–-]|\s+\[|\s|$)/
+  );
+  if (tableMatch && tableMatch[1] && SPEC_ID_REGEX.test(tableMatch[1])) {
+    return { id: tableMatch[1], kind: 'table' };
+  }
+
+  return undefined;
+}
+
+/**
  * Parse Spec ID declarations in a `spec.md` file.
  * Recognizes bullet items (`- **LOT-A1**: ...`, `- \`LOT-A1b\`: ...`),
  * headings (`### LOT-A1 ...`), and table rows (`| LOT-A1 | ... |`).
@@ -80,14 +143,10 @@ export function parseSpecEntries(content: string, filePath: string): SpecEntry[]
     const trimmed = raw.trim();
     if (!trimmed) continue;
 
-    // Match declaration patterns at the beginning of a bullet, heading, or table cell
-    const declMatch = trimmed.match(
-      /^(?:[-*+]\s+|#{2,6}\s+|\|\s*)(?:\*\*|`)?([A-Z0-9]{2,4}-[A-Z]\d+[a-z]?)(?:\*\*|`)?(?:\s*[:|—–-]|\s+\[|\s|$)/
-    );
-    if (!declMatch || !declMatch[1]) continue;
+    const declMatch = matchSpecDeclarationLine(trimmed);
+    if (!declMatch) continue;
 
-    const id = declMatch[1];
-    if (!SPEC_ID_REGEX.test(id)) continue;
+    const id = declMatch.id;
     const code = id.split('-')[0] ?? '';
     const removed = /\[REMOVED\]|\bREMOVED\b/i.test(trimmed);
 
@@ -209,8 +268,12 @@ export async function scanCoversInProject(rootDir: string): Promise<CoverReferen
   return refs;
 }
 
+const MIGRATION_PLACEHOLDER_REGEX =
+  /^(?:[-*+]\s+)?(?:\*\*[^*]+\*\*\s*:\s*)?\[?(?:TBD|TODO)\]?(?:\s*[:—–-].*)?$/i;
+
 /**
- * Check whether a `design.md` contains a non-empty `## Migration & Compatibility` section.
+ * Check whether a `design.md` contains a non-empty `## Migration & Compatibility` section
+ * with no unresolved `TBD`/`TODO` placeholders.
  */
 export function hasValidMigrationSection(content: string): {
   present: boolean;
@@ -230,7 +293,12 @@ export function hasValidMigrationSection(content: string): {
     bodyLines.push(l);
   }
 
-  return { present: true, nonEmpty: bodyLines.length > 0 };
+  if (bodyLines.length === 0) {
+    return { present: true, nonEmpty: false };
+  }
+
+  const hasUnresolvedPlaceholder = bodyLines.some((l) => MIGRATION_PLACEHOLDER_REGEX.test(l));
+  return { present: true, nonEmpty: !hasUnresolvedPlaceholder };
 }
 
 /**
@@ -295,72 +363,245 @@ export function parseSkillFrontmatter(content: string): {
   }
 }
 
+interface SpecBlock {
+  id: string;
+  kind: SpecDeclarationMatch['kind'];
+  start: number;
+  end: number; // inclusive
+  lines: string[];
+  section: 'ADDED' | 'MODIFIED' | 'REMOVED' | 'OTHER';
+}
+
+function getIndentWidth(line: string): number {
+  let count = 0;
+  for (const ch of line) {
+    if (ch === ' ') count++;
+    else if (ch === '\t') count += 2;
+    else break;
+  }
+  return count;
+}
+
+function extractSpecBlocks(lines: string[]): SpecBlock[] {
+  const blocks: SpecBlock[] = [];
+  let currentSection: SpecBlock['section'] = 'OTHER';
+  let i = 0;
+
+  while (i < lines.length) {
+    const rawLine = lines[i] ?? '';
+    const trimmed = rawLine.trim();
+
+    if (/^##\s+ADDED\b/i.test(trimmed)) {
+      currentSection = 'ADDED';
+      i++;
+      continue;
+    }
+    if (/^##\s+MODIFIED\b/i.test(trimmed)) {
+      currentSection = 'MODIFIED';
+      i++;
+      continue;
+    }
+    if (/^##\s+REMOVED\b/i.test(trimmed)) {
+      currentSection = 'REMOVED';
+      i++;
+      continue;
+    }
+
+    const decl = matchSpecDeclarationLine(trimmed);
+    if (!decl) {
+      if (/^#{1,2}\s+/.test(trimmed)) {
+        currentSection = 'OTHER';
+      }
+      i++;
+      continue;
+    }
+
+    const start = i;
+    let end = i;
+
+    if (decl.kind === 'table') {
+      // Markdown table rows are single-line entries.
+      end = i;
+    } else if (decl.kind === 'bullet') {
+      const baseIndent = getIndentWidth(rawLine);
+      let inCodeFence = false;
+      let j = i + 1;
+      while (j < lines.length) {
+        const nextRaw = lines[j] ?? '';
+        const nextTrimmed = nextRaw.trim();
+
+        if (/^```/.test(nextTrimmed)) {
+          if (inCodeFence) {
+            inCodeFence = false;
+            end = j;
+            j++;
+            continue;
+          }
+          if (getIndentWidth(nextRaw) > baseIndent) {
+            inCodeFence = true;
+            end = j;
+            j++;
+            continue;
+          }
+          break;
+        }
+
+        if (inCodeFence) {
+          end = j;
+          j++;
+          continue;
+        }
+
+        if (!nextTrimmed) {
+          // Only include blank lines if followed by an indented continuation line.
+          let k = j + 1;
+          while (k < lines.length && !(lines[k]?.trim())) k++;
+          const lookahead = lines[k];
+          if (
+            lookahead !== undefined &&
+            getIndentWidth(lookahead) > baseIndent &&
+            !matchSpecDeclarationLine(lookahead.trim())
+          ) {
+            j++;
+            continue;
+          }
+          break;
+        }
+
+        if (getIndentWidth(nextRaw) <= baseIndent) break;
+        if (matchSpecDeclarationLine(nextTrimmed)) break;
+        if (/^#{1,6}\s+/.test(nextTrimmed)) break;
+
+        end = j;
+        j++;
+      }
+    } else if (decl.kind === 'heading') {
+      const level = decl.headingLevel ?? 3;
+      let inCodeFence = false;
+      let j = i + 1;
+      while (j < lines.length) {
+        const nextRaw = lines[j] ?? '';
+        const nextTrimmed = nextRaw.trim();
+
+        if (/^```/.test(nextTrimmed)) {
+          inCodeFence = !inCodeFence;
+          end = j;
+          j++;
+          continue;
+        }
+
+        if (inCodeFence) {
+          end = j;
+          j++;
+          continue;
+        }
+
+        if (!nextTrimmed) {
+          j++;
+          continue;
+        }
+
+        if (/^<!--\s*Merged from\b/.test(nextTrimmed)) break;
+        const nextHeading = nextTrimmed.match(/^(#{1,6})\s+/);
+        if (nextHeading && nextHeading[1] && nextHeading[1].length <= level) break;
+        if (matchSpecDeclarationLine(nextTrimmed)) break;
+
+        end = j;
+        j++;
+      }
+    }
+
+    blocks.push({
+      id: decl.id,
+      kind: decl.kind,
+      start,
+      end,
+      lines: lines.slice(start, end + 1),
+      section: currentSection
+    });
+
+    i = end + 1;
+  }
+
+  return blocks;
+}
+
+function markBlockRemoved(block: SpecBlock, changeId: string): string[] {
+  const [firstLine = '', ...rest] = block.lines;
+  if (/\[REMOVED\b/i.test(firstLine)) {
+    return block.lines;
+  }
+
+  let markedFirst: string;
+  if (block.kind === 'table' && firstLine.trimEnd().endsWith('|')) {
+    const trimmedEnd = firstLine.trimEnd();
+    markedFirst = `${trimmedEnd.slice(0, -1).trimEnd()} [REMOVED in ${changeId}] |`;
+  } else {
+    markedFirst = `${firstLine.trimEnd()} [REMOVED in ${changeId}]`;
+  }
+
+  return [markedFirst, ...rest];
+}
+
 /**
- * Merge a delta spec.md or test.md into a domain baseline file.
+ * Merge a delta spec.md or test.md into a domain baseline file using block-aware merging.
  * Rules:
- * - Preserves existing lines; updates matching Spec ID lines in-place.
+ * - Supports bullets (with indented continuations), headings (`### SPEC-ID` + body), and tables.
+ * - Replaces existing Spec ID blocks in-place without leaving stale trailing lines.
  * - Marks REMOVED entries in-place rather than deleting them (permanent tombstones).
- * - Appends genuinely new Spec ID entries under an appropriate section.
+ * - Appends genuinely new Spec ID blocks cleanly under a merge marker.
  */
 export function mergeDeltaMarkdown(baseContent: string, deltaContent: string, changeId: string): string {
   const baseLines = baseContent.trimEnd().split(/\r?\n/);
   const deltaLines = deltaContent.split(/\r?\n/);
 
-  const baseIdToIdx = new Map<string, number>();
-  for (let i = 0; i < baseLines.length; i++) {
-    const trimmed = baseLines[i]?.trim() ?? '';
-    const m = trimmed.match(
-      /^(?:[-*+]\s+|\|\s*)(?:\[L[123]\]\s+)?(?:\*\*|`)?([A-Z0-9]{2,4}-[A-Z]\d+[a-z]?)(?:\*\*|`)?/
-    );
-    if (m && m[1] && SPEC_ID_REGEX.test(m[1])) {
-      baseIdToIdx.set(m[1], i);
-    }
+  const baseBlocks = extractSpecBlocks(baseLines);
+  const baseBlockById = new Map<string, SpecBlock>();
+  const baseBlockByStart = new Map<number, SpecBlock>();
+  for (const b of baseBlocks) {
+    baseBlockById.set(b.id, b);
+    baseBlockByStart.set(b.start, b);
   }
 
-  const additions: string[] = [];
-  let currentSection: 'ADDED' | 'MODIFIED' | 'REMOVED' | 'OTHER' = 'OTHER';
+  const deltaBlocks = extractSpecBlocks(deltaLines);
+  const replacementsById = new Map<string, string[]>();
+  const additionsById = new Map<string, SpecBlock>();
 
-  for (const rawLine of deltaLines) {
-    const trimmed = rawLine.trim();
-    if (/^##\s+ADDED\b/i.test(trimmed)) {
-      currentSection = 'ADDED';
-      continue;
-    }
-    if (/^##\s+MODIFIED\b/i.test(trimmed)) {
-      currentSection = 'MODIFIED';
-      continue;
-    }
-    if (/^##\s+REMOVED\b/i.test(trimmed)) {
-      currentSection = 'REMOVED';
-      continue;
-    }
-    if (/^#{1,2}\s+/.test(trimmed)) {
-      currentSection = 'OTHER';
-      continue;
-    }
+  for (const block of deltaBlocks) {
+    const normalizedLines =
+      block.section === 'REMOVED' ? markBlockRemoved(block, changeId) : block.lines;
 
-    const m = trimmed.match(
-      /^(?:[-*+]\s+|\|\s*)(?:\[L[123]\]\s+)?(?:\*\*|`)?([A-Z0-9]{2,4}-[A-Z]\d+[a-z]?)(?:\*\*|`)?/
-    );
-    if (!m || !m[1] || !SPEC_ID_REGEX.test(m[1])) continue;
-
-    const id = m[1];
-    let normalizedLine = rawLine;
-    if (currentSection === 'REMOVED' && !/\[REMOVED\]/i.test(rawLine)) {
-      normalizedLine = `${rawLine.trimEnd()} [REMOVED in ${changeId}]`;
-    }
-
-    const existingIdx = baseIdToIdx.get(id);
-    if (existingIdx !== undefined) {
-      baseLines[existingIdx] = normalizedLine;
+    if (baseBlockById.has(block.id)) {
+      replacementsById.set(block.id, normalizedLines);
     } else {
-      additions.push(normalizedLine);
+      additionsById.set(block.id, { ...block, lines: normalizedLines });
     }
   }
 
-  if (additions.length > 0) {
-    baseLines.push('', `<!-- Merged from ${changeId} -->`, ...additions);
+  const outputLines: string[] = [];
+  for (let i = 0; i < baseLines.length; i++) {
+    const block = baseBlockByStart.get(i);
+    if (block && replacementsById.has(block.id)) {
+      outputLines.push(...(replacementsById.get(block.id) ?? block.lines));
+      i = block.end;
+    } else {
+      outputLines.push(baseLines[i] ?? '');
+    }
   }
 
-  return `${baseLines.join('\n').trimEnd()}\n`;
+  if (additionsById.size > 0) {
+    outputLines.push('', `<!-- Merged from ${changeId} -->`);
+    let prevWasHeading = false;
+    let isFirstAddition = true;
+    for (const added of additionsById.values()) {
+      if (!isFirstAddition && (added.kind === 'heading' || prevWasHeading)) {
+        outputLines.push('');
+      }
+      outputLines.push(...added.lines);
+      prevWasHeading = added.kind === 'heading';
+      isFirstAddition = false;
+    }
+  }
+
+  return `${outputLines.join('\n').trimEnd()}\n`;
 }

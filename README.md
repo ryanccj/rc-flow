@@ -93,13 +93,12 @@ rc archive feat-101-batch-inference
 ├── CLAUDE.md -> AGENTS.md                      # Granular symlink (Claude Code)
 ├── .github/copilot-instructions.md -> ../AGENTS.md  # Granular symlink (Copilot)
 ├── .agents/skills/                             # rc-flow skills + repo-local overlays (e.g. k8s-verify)
-├── .claude/skills -> ../.agents/skills         # Granular symlink (never touches .claude/settings*.json)
+├── .claude/skills/<name> -> ../../.agents/skills/<name> # Per-skill symlinks (preserves custom skills & settings*.json)
 └── specs/
     ├── README.md                               # Domain registry (<=4-char uppercase codes: LOT, INF, K8S)
     ├── domains/<domain>/
-    │   ├── spec.md                             # Permanent IDs (LOT-A1b); deletions marked [REMOVED]
-    │   ├── design.md                           # Core contracts & ADRs
-    │   └── test.md                             # L1 / L2 / L3 verification coverage registry
+    │   ├── spec.md                             # Permanent IDs (LOT-A1); deletions marked [REMOVED]
+    │   └── test.md                             # L1 / L2 / L3 verification matrix (sub-items LOT-A1a/b)
     ├── changes/<type>-<id>-<slug>/
     │   ├── proposal.md                         # Motivation, scope, issue/research links
     │   ├── design.md                           # Architect-first contracts + mandatory Migration section
@@ -111,12 +110,12 @@ rc archive feat-101-batch-inference
 ```
 
 ### Key Structural Guarantees (Enforced Deterministically by `rc lint`)
-- **Permanent Spec IDs (`<CODE>-<Section><Num>[sub]`, e.g. `LOT-A1b`)**: Retired requirements are marked `[REMOVED]` and never renumbered, keeping git history, issues, and `# Covers: LOT-A1` annotations auditable forever.
+- **Permanent Spec IDs (`<CODE>-<Section><Num>`, e.g. `LOT-A1`, with sub-test-items `LOT-A1a`/`LOT-A1b`)**: Retired requirements are marked `[REMOVED]` and never renumbered, keeping git history, issues, and `# Covers: LOT-A1a` annotations auditable forever.
 - **L1 / L2 / L3 Test Tiers**:
   - **L1** (Unit / Mock Integration): Implemented per task via TDD inside `rc-apply` and linked via `# Covers: <ID>` or `// Covers: <ID>`.
   - **L2** (E2E / API / Browser / K8s / Real Inference): Verified against real environments using repo-local overlay skills (see `templates/project-overlay/`).
   - **L3** (Hardware / Desktop GUI / Manual): Explicitly flagged for operator sign-off.
-- **Mandatory Migration & Compatibility**: Every `design.md` must explicitly address DB schema migrations, rolling-update API backward compatibility, and rollback steps (explicit `None` allowed; omission fails `rc lint`).
+- **Mandatory Migration & Compatibility**: Every `design.md` starts with `TBD` placeholders and must explicitly address DB schema migrations, rolling-update API backward compatibility, and rollback steps (explicit `None` allowed; blank or `TBD`/`TODO` fails `rc lint`).
 - **Two-Layer Lint Ratchet**: `rc lint` enforces workflow structure deterministically at zero token cost; `rc-review` escalates recurring code mistakes into project linters/types (`encode-lessons-in-structure`).
 
 ---
@@ -126,15 +125,15 @@ rc archive feat-101-batch-inference
 | Harness | Instructions | Skills Path | Fresh-Context & Role Isolation |
 | :--- | :--- | :--- | :--- |
 | **Antigravity (`agy`)** | `AGENTS.md` (native) | `.agents/skills/` (native) | Native subagents + `rc apply --tool agy` |
-| **Claude Code** | `CLAUDE.md -> AGENTS.md` | `.claude/skills -> ../.agents/skills` | Native subagents + `rc apply --tool claude` |
+| **Claude Code** | `CLAUDE.md -> AGENTS.md` | `.claude/skills/<name> -> ../../.agents/skills/<name>` | Native subagents + `rc apply --tool claude` |
 | **Codex** | `AGENTS.md` (native) | `.agents/skills/` (native) | `rc apply --tool codex` + sequential role protocol |
-| **GitHub Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | Sequential role protocol + `/new` prompt |
+| **GitHub Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + sequential role protocol |
 
-> **Why granular symlinks?** `rc link` intentionally links only `CLAUDE.md` and `.claude/skills`—never the entire `.claude/` folder—so local settings (`settings.local.json`) and harness-specific hooks are never clobbered.
+> **Why per-skill symlinks?** `rc link` links `CLAUDE.md` and each `.claude/skills/<name>` individually—never symlinking or deleting `.claude/` or `.claude/skills/`—so local settings (`settings.local.json`), hooks, and pre-existing custom Claude skills stay untouched.
 
 ---
 
-## Complete Skill Catalog (14 English Skills)
+## Complete Skill Catalog (13 English Skills)
 
 ### Primary Workflow Skills (8)
 | Skill | Purpose |
@@ -148,15 +147,14 @@ rc archive feat-101-batch-inference
 | [`rc-pr`](./skills/rc-pr/SKILL.md) | CI/CD readiness, rollback/migration check, Conventional Commit & PR/MR draft |
 | [`rc-archive`](./skills/rc-archive/SKILL.md) | Deterministic delta merge (`spec.md` + `test.md`), archival, post-archive lint, and domain sprawl check |
 
-### Supporting Skills (6)
+### Supporting Skills (5)
 | Skill | Purpose |
 | :--- | :--- |
-| [`rc-principles`](./skills/rc-principles/SKILL.md) | 10 distilled, non-negotiable engineering invariants |
 | [`rc-debug`](./skills/rc-debug/SKILL.md) | Systematic hypothesis-falsification root-cause debugging for distributed/K8s systems |
 | [`rc-tidy`](./skills/rc-tidy/SKILL.md) | Progressive domain consolidation (10–20 domains) preserving `# Covers:` integrity |
 | [`rc-web-audit`](./skills/rc-web-audit/SKILL.md) | Optional frontend WebPerf, WCAG 2.2 AA accessibility, and Chrome DevTools L2 audit |
 | [`rc-overlay-guide`](./skills/rc-overlay-guide/SKILL.md) | Blueprint for IP-free, repo-local L2/L3 verification skills (e.g., `k8s-verify`, `inference-smoke-test`) |
-| [`rc-eval`](./skills/rc-eval/SKILL.md) | Continuous 3-tier evaluation, **frontier-model drift detection**, external repo A/B benchmarking, and human-gated skill optimization |
+| [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only, not installed into target repos)* Continuous 3-tier evaluation, **frontier-model drift detection**, external repo A/B benchmarking, and human-gated skill optimization |
 
 ---
 
@@ -214,7 +212,7 @@ Saved in [`evals/baselines/gemini-4-neon-medium.json`](./evals/baselines/gemini-
 | **[Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** | Delta-based `changes/` vs. `domains/` vs. `archive/` SDD state model and TypeScript CLI ergonomics. | Added permanent Spec IDs (`LOT-A1b` + `[REMOVED]` tombstones), `delta/test.md` (L1/L2/L3), `# Covers:` deterministic `rc lint`, mandatory Migration checks, `findings/`, and `rc-tidy` domain consolidation. |
 | **[obra/superpowers](https://github.com/obra/superpowers)** | `brainstorming`, strict Red-Green-Refactor `test-driven-development`, `systematic-debugging`, `verification-before-completion`, and fresh-context subagent isolation. | Stripped mandatory `using-git-worktrees` coupling; scoped strict TDD to per-task L1 slices (with pragmatic L2/L3 separation); added graceful degradation for single-session harnesses. |
 | **[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)** | `interview-me`, `incremental-implementation`, `deprecation-and-migration`, `code-simplification`, WebPerf/A11y/DevTools frontend checks, and the **3-tier `evals/` architecture**. | Compressed verbose 300–400 line prompts into tight ~40–55 line skills; anchored execution to persistent `specs/`; generalized `evals/` to `agy`/Claude/Codex with A/B bake-offs and drift baselines. |
-| **[backnotprop/pstack](https://github.com/backnotprop/pstack)** & `pstack-original` (Lauren Tan / poteto) | `/architect` (types/contracts first), `/interrogate` (proven-finding-only adversarial review), `/blast-radius`, `/no-prose` (blinded ablation), `/correct` (lint ratchet ladder), `/benchmark-checklist`, `create-verification-skill`, and top engineering principles (`encode-lessons-in-structure`, `prove-it-works`, `sequence-verifiable-units`, `fix-root-causes`, `boundary-discipline`, `type-system-discipline`). | Distilled 60+ skills into focused core skills (`rc-principles`, `rc-plan`, `rc-review`, `rc-overlay-guide`, `rc-eval`); replaced Cursor-only multi-model orchestration with cross-harness role protocols. |
+| **[backnotprop/pstack](https://github.com/backnotprop/pstack)** & `pstack-original` (Lauren Tan / poteto) | `/architect` (types/contracts first), `/interrogate` (proven-finding-only adversarial review), `/blast-radius`, `/no-prose` (blinded ablation), `/correct` (lint ratchet ladder), `/benchmark-checklist`, `create-verification-skill`, and top engineering principles (`encode-lessons-in-structure`, `prove-it-works`, `sequence-verifiable-units`, `fix-root-causes`, `boundary-discipline`, `type-system-discipline`). | Distilled 60+ skills into `AGENTS.md` invariants and focused core skills (`rc-plan`, `rc-review`, `rc-overlay-guide`, `rc-eval`); replaced Cursor-only multi-model orchestration with cross-harness role protocols. |
 | **[mattpocock/skills](https://github.com/mattpocock/skills)** | `grill-me`, two-axis `code-review` (Standards + Spec alignment), crisp `pr` formatting, vertical-slice `tdd`, deep-module design, and `writing-for-agents` style. | Cherry-picked only high-signal engineering patterns; excluded unrelated personal/course/blog skills to prevent catalog bloat. |
 | **[autoresearch](https://github.com/uditgoenka/autoresearch)** | Bounded autonomous metric loop (`results.tsv`, safety invariants), **`fork-and-flush`** plateau escape, **`behavior-preserving-optimization`**, `regression` stability gate, and deterministic script seams. | Integrated as Track B (`rc-research` → `specs/research/`) bridged cleanly into Track A (`rc-plan`) so winning experiments undergo formal engineering, migration, and review before shipping. |
 | **[Auto-claude-code-research-in-sleep (ARIS)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)** | `ablation-planner`, `experiment-audit` (anti-cheating checks), `integrity-forensics`, `system-profile`, and human-gated skill optimization (`meta-optimize` / `meta-apply`). | Excluded ~70 academic paper/patent/LaTeX publishing skills as out of scope; deferred GPU/SSH queue and WandB monitors to Future Work / repo-local overlays. |

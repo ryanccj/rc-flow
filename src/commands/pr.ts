@@ -49,7 +49,14 @@ export async function runPr(options: PrOptions): Promise<PrResult> {
   }
 
   const lintReport = await runLint({ rootDir, changeId: options.changeId });
+  const uncoveredL1Warnings = lintReport.warnings.filter((w) => w.code === 'UNCOVERED_L1_SPEC');
+  const prLintOk = lintReport.ok && uncoveredL1Warnings.length === 0;
   const warnings: string[] = [];
+
+  for (const w of lintReport.warnings) {
+    const loc = w.line ? `${w.file}:${w.line}` : w.file;
+    warnings.push(`[${w.code}] ${loc} — ${w.message}`);
+  }
 
   const proposalContent = (await pathExists(path.join(changeDir, 'proposal.md')))
     ? await fs.readFile(path.join(changeDir, 'proposal.md'), 'utf8')
@@ -104,6 +111,12 @@ export async function runPr(options: PrOptions): Promise<PrResult> {
   const migrationText =
     extractSection(designContent, /^##\s+Migration\b/i) || '- None documented';
 
+  const lintSummary = prLintOk
+    ? lintReport.warnings.length > 0
+      ? `PASS (${lintReport.warnings.length} non-blocking warning(s))`
+      : 'PASS'
+    : `FAIL (${lintReport.errors.length} error(s), ${uncoveredL1Warnings.length} uncovered L1, ${lintReport.warnings.length} total warning(s))`;
+
   const markdown = [
     `# ${commitTitle}`,
     '',
@@ -115,7 +128,7 @@ export async function runPr(options: PrOptions): Promise<PrResult> {
     issueId ? `- **Issue**: #${issueId}` : '- **Issue**: N/A',
     `- **Spec IDs**: ${specIds.length > 0 ? specIds.map((id) => `\`${id}\``).join(', ') : 'None declared'}`,
     `- **Tasks**: ${parsedTasks.completed}/${parsedTasks.total} completed`,
-    `- **\`rc lint\`**: ${lintReport.ok ? 'PASS' : `FAIL (${lintReport.errors.length} error(s), ${lintReport.warnings.length} warning(s))`}`,
+    `- **\`rc lint\`**: ${lintSummary}`,
     '',
     '## Verification Matrix',
     `- [ ] **L1 (Unit / Mock Integration)**: ${tierCounts.L1} requirement(s) in delta \`test.md\``,
@@ -146,14 +159,14 @@ export async function runPr(options: PrOptions): Promise<PrResult> {
     stage: 'pr',
     changeId: options.changeId,
     durationMs: Date.now() - start,
-    exitCode: lintReport.ok ? 0 : 1
+    exitCode: prLintOk ? 0 : 1
   });
 
   return {
     changeId: options.changeId,
     commitTitle,
     markdown,
-    lintOk: lintReport.ok,
+    lintOk: prLintOk,
     warnings,
     writtenPath
   };

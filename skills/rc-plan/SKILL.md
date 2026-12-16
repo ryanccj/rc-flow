@@ -11,6 +11,7 @@ Produce a complete, verifiable engineering plan under `specs/changes/<type>-<id>
 
 ## Preconditions
 - Ensure the change directory exists (`rc new <type> <id> <slug> --domain <domain>`).
+- **Fast-Track check**: If the change is a localized single-file fix with no API/DB/schema impact and no new Spec ID, follow Fast-Track in `AGENTS.md` instead of authoring a full heavyweight plan.
 - Read `specs/README.md` to reuse existing domain codes (≤4 uppercase chars, e.g., `LOT`, `INF`, `K8S`). Only propose a new code if no existing domain fits.
 - If bridging from Track B, read the winning `specs/research/.../report.md` and cite its metrics and constraints in `proposal.md`.
 
@@ -27,15 +28,15 @@ Apply **architect**, **boundary-discipline**, and **type-system-discipline**:
   - Database / schema migration (prefer zero-downtime expand-contract)
   - API / inference payload backward compatibility during rolling deployments
   - K8s config / rollout & rollback steps
-  - Write explicit `None` for any axis that does not apply—never leave the section missing or blank.
+  - Replace every default `TBD` placeholder with concrete steps or explicit `None`—`rc lint` rejects missing, blank, or `TBD`/`TODO` entries.
 
 ### 3. Delta Specification (`delta/<domain>/spec.md`)
-- Assign permanent Spec IDs in format `<CODE>-<SectionLetter><Number>[lowercaseSub]` (e.g., `INF-A1`, `INF-A1b`).
+- Assign permanent requirement IDs in format `<CODE>-<SectionLetter><Number>` (e.g., `INF-A1`, `INF-A2`).
 - Organize into `## ADDED`, `## MODIFIED`, and `## REMOVED`.
 - **Never renumber deleted requirements**: mark removed IDs with `[REMOVED]` so historical git logs and `# Covers:` links remain auditable forever.
 
 ### 4. Delta Test Plan (`delta/<domain>/test.md`)
-Map every added/modified Spec ID to explicit verification tiers:
+Map every added/modified Spec ID to explicit verification tiers. Use optional lowercase suffixes (`INF-A1a`, `INF-A1b`) when splitting one requirement into multiple test cases (`rc lint` matches them upward to `INF-A1` and verifies each L1 sub-item individually):
 - **`[L1]`** Unit / Mock Integration — fast, deterministic, autonomous inside `rc-apply`.
 - **`[L2]`** E2E / API / Playwright / K8s cluster / real inference smoke test — verified against a real environment.
 - **`[L3]`** Hardware / Desktop GUI / Manual verification — requires operator sign-off.

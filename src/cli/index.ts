@@ -38,6 +38,9 @@ export function buildProgram(): Command {
         const tag = link.state === 'ok' ? chalk.green('OK') : chalk.yellow(link.state.toUpperCase());
         console.log(`  [${tag}] ${link.harness}: ${link.linkPath} (${link.detail})`);
       }
+      for (const warn of res.gitignoreWarnings) {
+        console.log(chalk.yellow(`  WARN [${warn.code}] ${warn.message}`));
+      }
     });
 
   program
@@ -51,6 +54,9 @@ export function buildProgram(): Command {
       for (const s of res.statuses) {
         const tag = s.state === 'ok' ? chalk.green('OK') : chalk.red(s.state.toUpperCase());
         console.log(`[${tag}] ${s.harness}: ${s.linkPath} — ${s.detail}`);
+      }
+      for (const warn of res.gitignoreWarnings) {
+        console.log(chalk.yellow(`WARN [${warn.code}] ${warn.message}`));
       }
       if (!res.ok) process.exitCode = 1;
     });
