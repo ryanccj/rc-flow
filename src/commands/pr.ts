@@ -8,6 +8,7 @@ import {
   parseTestPlanEntries,
   pathExists
 } from '../core/spec-parser.js';
+import { formatIssueRef, parseChangeId } from '../core/spec-schema.js';
 import { recordTelemetry } from '../core/telemetry.js';
 import { runLint } from './lint.js';
 
@@ -99,11 +100,11 @@ export async function runPr(options: PrOptions): Promise<PrResult> {
   }
 
   // Parse change prefix for conventional commit title
-  const parts = options.changeId.match(/^([a-z]+)-([a-zA-Z0-9]+)-(.+)$/);
-  const cType = parts?.[1] ?? 'feat';
-  const issueId = parts?.[2] ?? '';
-  const slugWords = (parts?.[3] ?? options.changeId).replace(/-/g, ' ');
-  const commitTitle = `${cType}: ${slugWords}${issueId ? ` (#${issueId})` : ''}`;
+  const parsedChange = parseChangeId(options.changeId);
+  const cType = parsedChange?.type ?? 'feat';
+  const issueRef = parsedChange?.issueId ? formatIssueRef(parsedChange.issueId) : '';
+  const slugWords = (parsedChange?.slug ?? options.changeId).replace(/-/g, ' ');
+  const commitTitle = `${cType}: ${slugWords}${issueRef ? ` (${issueRef})` : ''}`;
 
   const motivation =
     extractSection(proposalContent, /^##\s+Problem\b/i) ||
@@ -125,7 +126,7 @@ export async function runPr(options: PrOptions): Promise<PrResult> {
     '',
     '## Change Traceability',
     `- **Change ID**: \`${options.changeId}\``,
-    issueId ? `- **Issue**: #${issueId}` : '- **Issue**: N/A',
+    issueRef ? `- **Issue**: ${issueRef}` : '- **Issue**: N/A',
     `- **Spec IDs**: ${specIds.length > 0 ? specIds.map((id) => `\`${id}\``).join(', ') : 'None declared'}`,
     `- **Tasks**: ${parsedTasks.completed}/${parsedTasks.total} completed`,
     `- **\`rc lint\`**: ${lintSummary}`,

@@ -64,7 +64,7 @@ rc init
 # 2. 檢查跨工具軟連結完整性（Claude Code、Copilot、Codex、Antigravity）
 rc link --check
 
-# 3. 建立對齊 Issue 的新變更（feat | bug | refactor | chore | perf | research）
+# 3. 建立對齊 Issue 的新變更（feat | bug | refactor | chore | perf | test | research）
 rc new feat 101 batch-inference --domain inference
 
 # 4. 執行確定性結構檢查（Spec ID、# Covers:、Migration 區塊、Skill 格式）

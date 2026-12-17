@@ -18,7 +18,7 @@ export interface LinkStatus {
 }
 
 export interface GitignoreWarning {
-  code: 'MISSING_RC_FLOW_IGNORE' | 'IGNORED_SHARED_SKILLS';
+  code: 'MISSING_RC_FLOW_IGNORE' | 'IGNORED_SHARED_SKILLS' | 'IGNORED_HARNESS_INSTRUCTIONS';
   message: string;
 }
 
@@ -243,9 +243,10 @@ export async function syncHarnessLinks(
 }
 
 /**
- * Audit `.gitignore` (non-destructively) for two common rc-flow hazards:
+ * Audit `.gitignore` (non-destructively) for common rc-flow hazards:
  * 1. Missing `.rc-flow/` ignore rule (local telemetry.jsonl & apply-bundles/ may get committed).
  * 2. Blanket ignore of `.agents/` or `.claude/skills/` (prevents sharing skills via Git).
+ * 3. Ignoring `.github/` or `.github/copilot-instructions.md` (prevents sharing Copilot instructions via Git).
  */
 export async function checkGitignoreHygiene(rootDir: string): Promise<GitignoreWarning[]> {
   const warnings: GitignoreWarning[] = [];
@@ -286,6 +287,19 @@ export async function checkGitignoreHygiene(rootDir: string): Promise<GitignoreW
     warnings.push({
       code: 'IGNORED_SHARED_SKILLS',
       message: `.gitignore rule "${ignoredClaudeRule}" ignores .claude/skills/ — consider un-ignoring .claude/skills/ while keeping .claude/settings.local.json ignored.`
+    });
+  }
+
+  const hasCopilotNegation = lines.some((l) =>
+    /^!.*(?:\.github\/copilot-instructions\.md|\.github\/?)$/.test(l)
+  );
+  const ignoredGithubRule = lines.find((l) =>
+    /^\/?(?:\*\*\/)?\.github(?:\/(?:\*\*?|copilot-instructions\.md))?\/?$/.test(l)
+  );
+  if (ignoredGithubRule && !hasCopilotNegation) {
+    warnings.push({
+      code: 'IGNORED_HARNESS_INSTRUCTIONS',
+      message: `.gitignore rule "${ignoredGithubRule}" ignores .github/copilot-instructions.md — consider un-ignoring .github/copilot-instructions.md so GitHub Copilot shares AGENTS.md via Git.`
     });
   }
 

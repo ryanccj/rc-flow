@@ -64,7 +64,7 @@ rc init
 # 2. Verify cross-harness symlinks (Claude Code, Copilot, Codex, Antigravity)
 rc link --check
 
-# 3. Start a new issue-aligned change (feat | bug | refactor | chore | perf | research)
+# 3. Start a new issue-aligned change (feat | bug | refactor | chore | perf | test | research)
 rc new feat 101 batch-inference --domain inference
 
 # 4. Run deterministic structural lint (Spec IDs, # Covers:, migrations, skills)

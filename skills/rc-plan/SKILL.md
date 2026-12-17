@@ -49,4 +49,4 @@ Map every added/modified Spec ID to explicit verification tiers. Use optional lo
 
 ### 6. Pre-Gate Check
 - Run `rc lint --change <change-id>` to confirm structural validity (codes, IDs, Migration section, task tiers).
-- Hand off to **`rc-gate`** for independent pre-implementation review. Do NOT start writing production code until `rc-gate` approves.
+- Hand off to **`rc-gate`** for independent pre-implementation review. Do NOT start writing production code until `rc-gate` approves—except changes that qualify for Fast-Track in `AGENTS.md` (localized single-file edit, no API/DB/schema change, no new Spec ID), which skip `rc-gate` as noted in Preconditions.

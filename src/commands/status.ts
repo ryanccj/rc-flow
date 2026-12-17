@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseTasksFile, pathExists } from '../core/spec-parser.js';
+import { formatIssueRef } from '../core/spec-schema.js';
 import { normalizeSlug } from './new.js';
 
 export interface ChangeSummary {
@@ -118,7 +119,7 @@ export async function runFinding(options: FindingOptions): Promise<{
 
 - **Date**: ${today}
 - **Severity**: ${options.severity ?? 'medium'}
-- **Issue**: ${options.issue ? `#${options.issue.replace(/^#/, '')}` : 'TBD'}
+- **Issue**: ${options.issue ? formatIssueRef(options.issue) || 'TBD' : 'TBD'}
 - **Discovered During**: ${options.changeId ?? 'N/A'}
 - **Status**: open
 

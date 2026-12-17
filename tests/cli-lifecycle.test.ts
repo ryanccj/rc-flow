@@ -212,4 +212,68 @@ describe('rc-flow full CLI lifecycle', () => {
     // specs/domains/core/spec.md must NOT have been created/mutated
     await expect(fs.access(path.join(dir, 'specs', 'domains', 'core', 'spec.md'))).rejects.toThrow();
   });
+
+  it('supports hyphenated ticket keys (e.g. AIAVI-123) and test change type across new, lint, finding, and pr', async () => {
+    const dir = await makeTempRepo();
+    await runInit({ rootDir: dir, skills: 'core' });
+
+    const newRes = await runNewChange({
+      rootDir: dir,
+      type: 'test',
+      id: 'AIAVI-123',
+      slug: 'add-e2e-coverage',
+      domain: 'core'
+    });
+    expect(newRes.changeId).toBe('test-AIAVI-123-add-e2e-coverage');
+
+    const changeDir = path.join(dir, 'specs', 'changes', newRes.changeId);
+    const proposal = await fs.readFile(path.join(changeDir, 'proposal.md'), 'utf8');
+    expect(proposal).toContain('- **Type**: `test`');
+    expect(proposal).toContain('- **Issue**: AIAVI-123');
+    expect(proposal).not.toContain('#AIAVI');
+
+    const tasks = await fs.readFile(path.join(changeDir, 'tasks.md'), 'utf8');
+    expect(tasks).toContain('> Test Mode:');
+    expect(tasks).toContain('AIAVI-123');
+
+    const designPath = path.join(changeDir, 'design.md');
+    const designRaw = await fs.readFile(designPath, 'utf8');
+    await fs.writeFile(designPath, designRaw.replaceAll(': TBD', ': None'), 'utf8');
+
+    await fs.writeFile(
+      path.join(changeDir, 'delta', 'core', 'spec.md'),
+      '# Delta Spec\n\n## ADDED\n- **CORE-T1**: Retry policy must back off exponentially.\n',
+      'utf8'
+    );
+    await fs.writeFile(
+      path.join(changeDir, 'delta', 'core', 'test.md'),
+      '# Delta Test\n\n## ADDED\n- [L1] **CORE-T1**: Unit test verifying exponential backoff.\n',
+      'utf8'
+    );
+    await fs.mkdir(path.join(dir, 'tests'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'tests', 'retry.test.ts'),
+      '// Covers: CORE-T1\nexport const ok = true;\n',
+      'utf8'
+    );
+
+    const lintReport = await runLint({ rootDir: dir, changeId: newRes.changeId, strict: true });
+    expect(lintReport.errors).toEqual([]);
+    expect(lintReport.warnings).toEqual([]);
+    expect(lintReport.ok).toBe(true);
+
+    const finding = await runFinding({
+      rootDir: dir,
+      title: 'Flaky timeout in staging',
+      issue: 'AIAVI-124',
+      changeId: newRes.changeId
+    });
+    const findingContent = await fs.readFile(path.join(dir, finding.filePath), 'utf8');
+    expect(findingContent).toContain('- **Issue**: AIAVI-124');
+
+    const pr = await runPr({ rootDir: dir, changeId: newRes.changeId });
+    expect(pr.lintOk).toBe(true);
+    expect(pr.commitTitle).toBe('test: add e2e coverage (AIAVI-123)');
+    expect(pr.markdown).toContain('- **Issue**: AIAVI-123');
+  });
 });

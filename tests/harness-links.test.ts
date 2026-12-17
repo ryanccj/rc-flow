@@ -85,26 +85,49 @@ describe('harness-links', () => {
     expect(forced.every((s) => s.state === 'ok')).toBe(true);
   });
 
-  it('audits .gitignore for missing .rc-flow/ ignore and overly broad .agents/.claude ignores', async () => {
+  it('audits .gitignore for missing .rc-flow/ ignore and overly broad .agents/.claude/.github ignores', async () => {
     const dir = await makeTempWorkspace();
 
     // Missing .gitignore -> warns about .rc-flow/
     const emptyWarnings = await checkGitignoreHygiene(dir);
     expect(emptyWarnings.map((w) => w.code)).toContain('MISSING_RC_FLOW_IGNORE');
 
-    // Blanket ignore of .agents/ and .claude/ without negation -> warns
-    await fs.writeFile(path.join(dir, '.gitignore'), 'node_modules/\n**/.agents/\n.claude/\n', 'utf8');
+    // Blanket ignore of .agents/, .claude/, and .github/ without negation -> warns
+    await fs.writeFile(
+      path.join(dir, '.gitignore'),
+      'node_modules/\n**/.agents/\n.claude/\n.github/\n',
+      'utf8'
+    );
     const badWarnings = await checkGitignoreHygiene(dir);
     expect(badWarnings.map((w) => w.code)).toContain('MISSING_RC_FLOW_IGNORE');
     expect(badWarnings.filter((w) => w.code === 'IGNORED_SHARED_SKILLS').length).toBe(2);
+    expect(badWarnings.filter((w) => w.code === 'IGNORED_HARNESS_INSTRUCTIONS').length).toBe(1);
 
-    // Properly configured .gitignore -> zero warnings
+    // Direct ignore of .github/copilot-instructions.md -> warns
     await fs.writeFile(
       path.join(dir, '.gitignore'),
-      'node_modules/\n.rc-flow/\n.claude/settings.local.json\n',
+      '.rc-flow/\n.github/copilot-instructions.md\n',
       'utf8'
     );
-    const cleanWarnings = await checkGitignoreHygiene(dir);
-    expect(cleanWarnings).toEqual([]);
+    const directCopilotWarnings = await checkGitignoreHygiene(dir);
+    expect(directCopilotWarnings.map((w) => w.code)).toEqual(['IGNORED_HARNESS_INSTRUCTIONS']);
+
+    // Selective .github/workflows/ ignore or explicit negation -> no false positive
+    await fs.writeFile(
+      path.join(dir, '.gitignore'),
+      'node_modules/\n.rc-flow/\n.claude/settings.local.json\n.github/workflows/\n',
+      'utf8'
+    );
+    const selectiveWarnings = await checkGitignoreHygiene(dir);
+    expect(selectiveWarnings).toEqual([]);
+
+    // Blanket .github/* with explicit copilot-instructions.md negation -> zero warnings
+    await fs.writeFile(
+      path.join(dir, '.gitignore'),
+      'node_modules/\n.rc-flow/\n.claude/settings.local.json\n.github/*\n!.github/copilot-instructions.md\n',
+      'utf8'
+    );
+    const negatedWarnings = await checkGitignoreHygiene(dir);
+    expect(negatedWarnings).toEqual([]);
   });
 });

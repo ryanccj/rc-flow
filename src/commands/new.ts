@@ -1,6 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { CHANGE_TYPES, type ChangeType } from '../core/spec-schema.js';
+import {
+  CHANGE_TYPES,
+  formatIssueRef,
+  normalizeIssueId,
+  type ChangeType
+} from '../core/spec-schema.js';
 import { pathExists } from '../core/spec-parser.js';
 import { recordTelemetry } from '../core/telemetry.js';
 
@@ -34,11 +39,14 @@ export async function runNewChange(options: NewChangeOptions): Promise<NewChange
     throw new Error(`Invalid change type "${options.type}". Allowed: ${CHANGE_TYPES.join(', ')}`);
   }
 
-  const cleanId = options.id.replace(/[^a-zA-Z0-9]/g, '');
+  const cleanId = normalizeIssueId(options.id);
   const cleanSlug = normalizeSlug(options.slug);
   if (!cleanId || !cleanSlug) {
-    throw new Error('Both <id> (alphanumeric) and <slug> (kebab-case) are required.');
+    throw new Error(
+      'Both <id> (numeric issue or ticket key like AIAVI-123) and <slug> (kebab-case) are required.'
+    );
   }
+  const issueRef = formatIssueRef(cleanId);
 
   const changeId = `${options.type}-${cleanId}-${cleanSlug}`;
   const changeDir = path.join(rootDir, 'specs', 'changes', changeId);
@@ -52,11 +60,12 @@ export async function runNewChange(options: NewChangeOptions): Promise<NewChange
 
   const today = new Date().toISOString().slice(0, 10);
   const isBug = options.type === 'bug';
+  const isTest = options.type === 'test';
 
   const proposalContent = `# Proposal: ${changeId}
 
 - **Type**: \`${options.type}\`
-- **Issue**: #${cleanId}
+- **Issue**: ${issueRef}
 - **Date**: ${today}
 - **Status**: draft
 
@@ -73,7 +82,7 @@ export async function runNewChange(options: NewChangeOptions): Promise<NewChange
 - 
 
 ## References
-- Issue: #${cleanId}
+- Issue: ${issueRef}
 - Research report (if any): N/A
 `;
 
@@ -98,12 +107,22 @@ export async function runNewChange(options: NewChangeOptions): Promise<NewChange
 
 > Bugfix Mode: Step 1 MUST reproduce the bug with a failing test before touching production code.
 
-- [ ] [L1] Reproduce issue #${cleanId} with a failing test citing \`# Covers: <SPEC-ID>\`
+- [ ] [L1] Reproduce issue ${issueRef} with a failing test citing \`# Covers: <SPEC-ID>\`
 - [ ] [L1] Fix root cause and confirm L1 test suite passes
 - [ ] [L2] Verify integration / E2E / K8s behavior against real environment (or mark N/A with rationale)
 - [ ] [L1] Run \`rc lint --change ${changeId}\` with zero errors
 `
-    : `# Tasks: ${changeId}
+    : isTest
+      ? `# Tasks: ${changeId}
+
+> Test Mode: Add or harden automated verification for ${issueRef} without unintended production behavior changes.
+
+- [ ] [L1] Add/update L1 unit tests citing \`# Covers: <SPEC-ID>\` and confirm deterministic pass
+- [ ] [L2] Add/run integration / E2E / K8s verification checks against real environment (or mark N/A with rationale)
+- [ ] [L3] Record any hardware / manual verification checks (or mark N/A)
+- [ ] [L1] Run \`rc lint --change ${changeId}\` with zero errors
+`
+      : `# Tasks: ${changeId}
 
 > Feature Mode: Implement one verifiable slice at a time. Each L1 unit ends green before starting the next.
 

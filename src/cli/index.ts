@@ -64,8 +64,8 @@ export function buildProgram(): Command {
   program
     .command('new')
     .description('Scaffold a new issue-aligned change under specs/changes/<type>-<id>-<slug>/')
-    .argument('<type>', 'Change type: feat | bug | refactor | chore | perf | research')
-    .argument('<id>', 'Issue or ticket identifier (alphanumeric)')
+    .argument('<type>', 'Change type: feat | bug | refactor | chore | perf | test | research')
+    .argument('<id>', 'Issue number or ticket key (e.g. 123, AIAVI-123)')
     .argument('<slug>', 'Short kebab-case description')
     .option('--domain <name>', 'Initial delta domain folder name', 'core')
     .option('-d, --dir <path>', 'Target project root directory', process.cwd())

@@ -166,7 +166,7 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
             severity: 'warning',
             code: 'INVALID_CHANGE_NAME',
             file: relChange,
-            message: `Change folder "${changeName}" should follow <type>-<id>-<slug> (e.g., feat-123-my-change).`
+            message: `Change folder "${changeName}" should follow <type>-<id>-<slug> (e.g., feat-123-my-change or feat-AIAVI-123-my-change).`
           });
         }
 

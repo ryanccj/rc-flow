@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHANGE_DIR_REGEX,
+  formatIssueRef,
+  normalizeIssueId,
+  parseChangeId
+} from '../src/core/spec-schema.js';
+import {
   extractCoversFromContent,
   getParentSpecId,
   hasValidMigrationSection,
@@ -156,5 +162,29 @@ describe('spec-parser', () => {
     expect(merged).not.toContain('Old bullet detail');
     expect(merged).toContain('### CORE-A3: New heading spec\n- Given input X\n- Then return Y');
     expect(merged).toContain('- **CORE-A4**: New multi-line bullet\n  - Sub-clause 1\n  - Sub-clause 2');
+  });
+
+  it('normalizes and formats numeric issues and hyphenated ticket keys, and parses change IDs including test type', () => {
+    expect(normalizeIssueId('#101')).toBe('101');
+    expect(normalizeIssueId('  AIAVI-123  ')).toBe('AIAVI-123');
+    expect(normalizeIssueId('---')).toBe('');
+
+    expect(formatIssueRef('101')).toBe('#101');
+    expect(formatIssueRef('#101')).toBe('#101');
+    expect(formatIssueRef('AIAVI-123')).toBe('AIAVI-123');
+    expect(formatIssueRef('#AIAVI-123')).toBe('AIAVI-123');
+
+    expect(parseChangeId('feat-101-2-factor-auth')).toEqual({
+      type: 'feat',
+      issueId: '101',
+      slug: '2-factor-auth'
+    });
+    expect(parseChangeId('test-AIAVI-123-add-retry-suite')).toEqual({
+      type: 'test',
+      issueId: 'AIAVI-123',
+      slug: 'add-retry-suite'
+    });
+    expect(CHANGE_DIR_REGEX.test('test-AIAVI-123-add-retry-suite')).toBe(true);
+    expect(CHANGE_DIR_REGEX.test('test-only-AIAVI-123-slug')).toBe(false);
   });
 });
