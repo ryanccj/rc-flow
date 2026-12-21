@@ -22,7 +22,7 @@ Promote completed change deltas into the permanent domain source of truth (`spec
 
 2. **Execute Deterministic Merge & Move**
    - Run `rc archive <change-id>`.
-   - This merges `delta/<domain>/spec.md` and `delta/<domain>/test.md` into `specs/domains/<domain>/`, moves the change folder to `specs/archive/YYYY-MM-DD-<change-id>/`, and re-runs `rc lint` across the entire repo.
+   - This merges `delta/<domain>/spec.md` and `delta/<domain>/test.md` into `specs/domains/<domain>/` (promoting `## Purpose` automatically for brand-new domains while preserving existing domain purposes), moves the change folder to `specs/archive/YYYY-MM-DD-<change-id>/`, and re-runs `rc lint` across the entire repo.
 
 3. **Reconcile Architecture Notes & `docs/` (Avoid Dual Truth)**
    - Keep `specs/domains/<domain>/` focused on `spec.md` and `test.md`. Only add a thin `specs/domains/<domain>/design.md` for critical agent-facing contract invariants or links to `docs/`—never duplicate full architecture narratives maintained in `docs/`.

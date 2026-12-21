@@ -17,7 +17,7 @@ Challenge a drafted plan in `specs/changes/<change-id>/` with fresh skepticism b
 ## Review Checklist
 
 1. **Intent & Issue Alignment (`in-your-own-words`)**
-   - Restate the originating issue/goal and compare against `proposal.md` and `delta/*/spec.md`.
+   - Restate the originating issue/goal and compare against `proposal.md` (including `## Affected Domains`) and `delta/*/spec.md`.
    - Flag missing acceptance criteria, unrequested scope creep, or ambiguous requirements.
 
 2. **Premise & Domain Consistency**
@@ -26,7 +26,8 @@ Challenge a drafted plan in `specs/changes/<change-id>/` with fresh skepticism b
 
 3. **Blast Radius & Contract Safety**
    - Trace callers, downstream services, DB tables, inference schemas, and K8s manifests outside the immediate change.
-   - Verify `design.md` `## Migration & Compatibility` handles rolling updates and rollback safely.
+   - Review `design.md` `## Risks & Mitigations` and confirm `## Migration & Compatibility` handles rolling updates and rollback safely.
+   - Block approval if `design.md` `## Open Questions` contains unresolved blocking unknowns that would alter specs, architecture, or tasks.
    - Reject designs that introduce hidden shared mutable state or dual sources of truth.
 
 4. **Testability & L1/L2/L3 Realism**

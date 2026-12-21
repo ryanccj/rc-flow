@@ -543,9 +543,36 @@ function markBlockRemoved(block: SpecBlock, changeId: string): string[] {
   return [markedFirst, ...rest];
 }
 
+function extractPurposeSection(lines: string[]): string[] | undefined {
+  const startIdx = lines.findIndex((l) => /^##\s+Purpose\b/i.test(l.trim()));
+  if (startIdx === -1) return undefined;
+
+  const rawBody: string[] = [];
+  for (let i = startIdx + 1; i < lines.length; i++) {
+    const raw = lines[i] ?? '';
+    if (/^##\s+/.test(raw.trim())) break;
+    rawBody.push(raw);
+  }
+
+  const stripped = rawBody
+    .join('\n')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .split(/\r?\n/);
+
+  let first = 0;
+  while (first < stripped.length && !(stripped[first]?.trim())) first++;
+  let last = stripped.length - 1;
+  while (last >= first && !(stripped[last]?.trim())) last--;
+  if (first > last) return undefined;
+
+  return stripped.slice(first, last + 1);
+}
+
 /**
  * Merge a delta spec.md or test.md into a domain baseline file using block-aware merging.
  * Rules:
+ * - Promotes a non-empty `## Purpose` section from delta into a baseline that lacks one
+ *   (existing domain `## Purpose` sections are preserved untouched).
  * - Supports bullets (with indented continuations), headings (`### SPEC-ID` + body), and tables.
  * - Replaces existing Spec ID blocks in-place without leaving stale trailing lines.
  * - Marks REMOVED entries in-place rather than deleting them (permanent tombstones).
@@ -554,6 +581,9 @@ function markBlockRemoved(block: SpecBlock, changeId: string): string[] {
 export function mergeDeltaMarkdown(baseContent: string, deltaContent: string, changeId: string): string {
   const baseLines = baseContent.trimEnd().split(/\r?\n/);
   const deltaLines = deltaContent.split(/\r?\n/);
+
+  const baseHasPurpose = baseLines.some((l) => /^##\s+Purpose\b/i.test(l.trim()));
+  const deltaPurpose = baseHasPurpose ? undefined : extractPurposeSection(deltaLines);
 
   const baseBlocks = extractSpecBlocks(baseLines);
   const baseBlockById = new Map<string, SpecBlock>();
@@ -586,6 +616,19 @@ export function mergeDeltaMarkdown(baseContent: string, deltaContent: string, ch
       i = block.end;
     } else {
       outputLines.push(baseLines[i] ?? '');
+    }
+  }
+
+  if (deltaPurpose && deltaPurpose.length > 0) {
+    const h1Idx = outputLines.findIndex((l) => /^#\s+/.test(l.trim()));
+    if (h1Idx !== -1) {
+      const insertLines = ['', '## Purpose', ...deltaPurpose];
+      if (h1Idx + 1 < outputLines.length && outputLines[h1Idx + 1]?.trim() !== '') {
+        insertLines.push('');
+      }
+      outputLines.splice(h1Idx + 1, 0, ...insertLines);
+    } else {
+      outputLines.unshift('## Purpose', ...deltaPurpose, '');
     }
   }
 

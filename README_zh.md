@@ -96,18 +96,21 @@ rc archive feat-101-batch-inference
 ├── .claude/skills/<name> -> ../../.agents/skills/<name> # 逐技能軟連結（不覆蓋既有自訂技能與 settings*.json）
 └── specs/
     ├── README.md                                    # Domain 代號總表（最多 4 碼大寫：LOT, INF, K8S）
+    ├── templates/                                   # 選配、可進 Git 共享的 `rc new` 模板覆蓋（proposal/design/tasks/spec/test）
     ├── domains/<domain>/
-    │   ├── spec.md                                  # 永久編號（LOT-A1）；刪除標 [REMOVED] 不重編
+    │   ├── spec.md                                  # 永久編號（LOT-A1）+ WHEN/THEN；刪除標 [REMOVED] 不重編
     │   └── test.md                                  # L1 / L2 / L3 測試覆蓋總表（支援子測項 LOT-A1a/b）
     ├── changes/<type>-<id>-<slug>/
-    │   ├── proposal.md                              # 動機、範圍、關聯 Issue / 研究報告
-    │   ├── design.md                                # Architect 契約設計 + 必填 Migration 相容性區塊
-    │   ├── tasks.md                                 # 標註 [L1]/[L2]/[L3] 的可驗證任務清單
-    │   └── delta/<domain>/{spec,test}.md            # 本次變更的 ADDED / MODIFIED / REMOVED 增量
+    │   ├── proposal.md                              # 動機、影響領域、範圍、關聯 Issue / 研究報告
+    │   ├── design.md                                # 技術約束、契約設計、風險緩解、必填 Migration 與待釐清問題
+    │   ├── tasks.md                                 # 階層分組切片（1.1、2.1）並標註 [L1]/[L2]/[L3]
+    │   └── delta/<domain>/{spec,test}.md            # 本次變更的 ADDED / MODIFIED / REMOVED 增量（新領域含 Purpose）
     ├── research/                                    # 軌道 B 實驗設定、results.tsv 與結論報告
     ├── findings/                                    # 開發過程新發現紀錄（F-001-*.md）並關聯 Issue
     └── archive/                                     # 已完成變更的歷史歸檔（YYYY-MM-DD-<change-id>）
 ```
+
+> **專案專屬模板覆蓋**：`rc new` 預設載入內建的 `templates/change/*.md`，但會優先讀取目標專案的 `specs/templates/`（例如 `specs/templates/design.md`、`specs/templates/tasks.feat.md`）。團隊可將客製化模板提交進 Git，在不修改 `rc-flow` 本體的前提下加入公司專屬的 K8s、資安或上線檢核欄位。
 
 ### 核心結構防呆（由 `rc lint` 確定性把關）
 - **永久規格編號（`<CODE>-<大寫章節><流水號>`，如 `LOT-A1`；子測項 `LOT-A1a`/`LOT-A1b` 向上匹配）**：刪除需求時只標記 `[REMOVED]`、絕不重編，讓 Issue、Git Log 與測試檔開頭的 `# Covers: LOT-A1a` 註解永久有效。
@@ -211,7 +214,7 @@ node dist/evals/run-evals.js --bakeoff C3 --external references/new-repo/skills/
 
 | 上游參考專案 | 借鏡的核心優點與用意 | 為何改造／如何彌補其缺點 |
 | :--- | :--- | :--- |
-| **[Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** | 以 `changes/`、`domains/`、`archive/` 分離現況與增量規格的 SDD 狀態機，以及 TypeScript CLI 設計。 | 補齊永久 Spec ID（`LOT-A1b` 與 `[REMOVED]` 標記）、`delta/test.md`（L1/L2/L3）、`# Covers:` 確定性 `rc lint`、強制 Migration 檢查、`findings/` 與 `rc-tidy` 領域整併。 |
+| **[Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** | 以 `changes/`、`domains/`、`archive/` 分離現況與增量規格的 SDD 狀態機、`WHEN/THEN` 行為情境、新領域 `## Purpose`、分組編號 `tasks.md`、可覆蓋 Markdown 模板與 TypeScript CLI 設計。 | 補齊永久 Spec ID（`LOT-A1b` 與 `[REMOVED]` 標記）、`delta/test.md`（L1/L2/L3）、`# Covers:` 確定性 `rc lint`、強制 Migration 檢查、`findings/` 與 `rc-tidy` 領域整併。 |
 | **[obra/superpowers](https://github.com/obra/superpowers)** | `brainstorming`、嚴謹的 Red-Green-Refactor `test-driven-development`、`systematic-debugging`、`verification-before-completion` 與 Subagent 隔離概念。 | 徹底拔除強制 `using-git-worktrees` 綁定；將嚴格 TDD 聚焦於 `rc-apply` 的逐任務 L1 切片（L2/L3 獨立驗證）；為單會話工具提供平滑降級協議。 |
 | **[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)** | `interview-me`、`incremental-implementation`、`deprecation-and-migration`、`code-simplification`、前端 WebPerf/A11y/DevTools 稽核，以及**三層 `evals/` 評估架構**。 | 將原本 300–400 行的長提示詞大幅壓縮至約 40–55 行；把執行流程錨定於持久化 `specs/`；將 `evals/` 擴充支援 `agy`/Claude/Codex、A/B 對決與模型飄移基準快照。 |
 | **[backnotprop/pstack](https://github.com/backnotprop/pstack)** 與 `pstack-original`（Lauren Tan / poteto） | `/architect`（先定型別與介面骨架）、`/interrogate`（只保留實測證實缺陷的對抗審查）、`/blast-radius`、`/no-prose`（盲審消融與精簡）、`/correct`（結構化 Lint 棘輪）、`/benchmark-checklist`、`create-verification-skill` 與核心工程原則（`encode-lessons-in-structure`、`prove-it-works`、`sequence-verifiable-units` 等）。 | 將 60+ 個技能淬鍊收斂進 `AGENTS.md` 常駐原則與核心技能群（`rc-plan`、`rc-review`、`rc-overlay-guide`、`rc-eval`）；以跨工具角色協議取代 Cursor 綁定的多模型設定。 |

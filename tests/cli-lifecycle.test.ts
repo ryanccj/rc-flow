@@ -276,4 +276,143 @@ describe('rc-flow full CLI lifecycle', () => {
     expect(pr.commitTitle).toBe('test: add e2e coverage (AIAVI-123)');
     expect(pr.markdown).toContain('- **Issue**: AIAVI-123');
   });
+
+  it('scaffolds structured templates, resolves domain code and conditional Purpose, supports specs/templates overrides, and archives Purpose + WHEN/THEN specs', async () => {
+    const dir = await makeTempRepo();
+    await runInit({ rootDir: dir, skills: 'core' });
+
+    // Register an `inference` domain with code `INF` in specs/README.md
+    const readmePath = path.join(dir, 'specs', 'README.md');
+    const readmeRaw = await fs.readFile(readmePath, 'utf8');
+    await fs.writeFile(
+      readmePath,
+      `${readmeRaw.trimEnd()}\n| \`INF\` | \`inference\` | AI model serving & batching |\n`,
+      'utf8'
+    );
+
+    // 1. First change for a brand-new domain includes ## Purpose, resolved INF code, structured design/tasks
+    const first = await runNewChange({
+      rootDir: dir,
+      type: 'feat',
+      id: 'AIAVI-201',
+      slug: 'timeout-guard',
+      domain: 'inference'
+    });
+    const firstDir = path.join(dir, 'specs', 'changes', first.changeId);
+
+    const proposal = await fs.readFile(path.join(firstDir, 'proposal.md'), 'utf8');
+    expect(proposal).toContain('## Affected Domains');
+    expect(proposal).toContain('`inference` (`INF`)');
+
+    const design = await fs.readFile(path.join(firstDir, 'design.md'), 'utf8');
+    expect(design).toContain('## Context & Technical Non-Goals');
+    expect(design).toContain('## Risks & Mitigations');
+    expect(design).toContain('## Migration & Compatibility');
+    expect(design).toContain('## Open Questions');
+
+    const tasks = await fs.readFile(path.join(firstDir, 'tasks.md'), 'utf8');
+    expect(tasks).toContain('## 1. Slice 1');
+    expect(tasks).toContain('- [ ] 1.1 [L1]');
+
+    const deltaSpec = await fs.readFile(path.join(firstDir, 'delta', 'inference', 'spec.md'), 'utf8');
+    expect(deltaSpec).toContain('## Purpose');
+    expect(deltaSpec).toContain('### INF-A1:');
+    expect(deltaSpec).toContain('- **WHEN**');
+    expect(deltaSpec).toContain('- **THEN**');
+
+    const deltaTest = await fs.readFile(path.join(firstDir, 'delta', 'inference', 'test.md'), 'utf8');
+    expect(deltaTest).toContain('**INF-A1a**');
+
+    // Fill design Migration + concrete Purpose & heading spec with WHEN/THEN and archive
+    await fs.writeFile(path.join(firstDir, 'design.md'), design.replaceAll(': TBD', ': None'), 'utf8');
+    await fs.writeFile(
+      path.join(firstDir, 'delta', 'inference', 'spec.md'),
+      [
+        '# Delta Spec: inference (feat-AIAVI-201-timeout-guard)',
+        '',
+        '## Purpose',
+        'Owns AI inference admission control and request deadline enforcement.',
+        '',
+        '## ADDED',
+        '### INF-A1: Inference deadline enforcement',
+        'The gateway MUST abort overdue inference requests.',
+        '- **WHEN** inference duration exceeds configured timeout',
+        '- **THEN** return HTTP 504 with Retry-After header'
+      ].join('\n') + '\n',
+      'utf8'
+    );
+    await fs.writeFile(
+      path.join(firstDir, 'delta', 'inference', 'test.md'),
+      '# Delta Test\n\n## ADDED\n- [L1] **INF-A1a**: Unit test returning 504 on timeout.\n',
+      'utf8'
+    );
+    await fs.mkdir(path.join(dir, 'tests'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'tests', 'inference.test.ts'),
+      '// Covers: INF-A1a\nexport const ok = true;\n',
+      'utf8'
+    );
+
+    const arch = await runArchive({ rootDir: dir, changeId: first.changeId });
+    expect(arch.postLintOk).toBe(true);
+
+    const domainSpec = await fs.readFile(
+      path.join(dir, 'specs', 'domains', 'inference', 'spec.md'),
+      'utf8'
+    );
+    expect(domainSpec).toContain(
+      '## Purpose\nOwns AI inference admission control and request deadline enforcement.'
+    );
+    expect(domainSpec).toContain('### INF-A1: Inference deadline enforcement');
+    expect(domainSpec).toContain('- **WHEN** inference duration exceeds configured timeout');
+
+    // 2. Second change for an EXISTING domain omits ## Purpose and honors specs/templates/ overrides
+    await fs.mkdir(path.join(dir, 'specs', 'templates'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'specs', 'templates', 'design.md'),
+      [
+        '# Custom Company Design: {{changeId}}',
+        '',
+        '## Security & K8s Checklist',
+        '- Cluster: {{domain}} ({{domainCode}})',
+        '',
+        '## Migration & Compatibility',
+        '- None'
+      ].join('\n') + '\n',
+      'utf8'
+    );
+    await fs.writeFile(
+      path.join(dir, 'specs', 'templates', 'tasks.feat.md'),
+      '# Custom Feat Tasks: {{changeId}}\n\n## 1. Custom Slice\n- [ ] 1.1 [L1] Custom step for {{issueRef}}\n',
+      'utf8'
+    );
+
+    const second = await runNewChange({
+      rootDir: dir,
+      type: 'feat',
+      id: 'AIAVI-202',
+      slug: 'batch-cap',
+      domain: 'inference'
+    });
+    const secondDir = path.join(dir, 'specs', 'changes', second.changeId);
+
+    const customDesign = await fs.readFile(path.join(secondDir, 'design.md'), 'utf8');
+    expect(customDesign).toContain('# Custom Company Design: feat-AIAVI-202-batch-cap');
+    expect(customDesign).toContain('- Cluster: inference (INF)');
+
+    const customTasks = await fs.readFile(path.join(secondDir, 'tasks.md'), 'utf8');
+    expect(customTasks).toContain('# Custom Feat Tasks: feat-AIAVI-202-batch-cap');
+    expect(customTasks).toContain('Custom step for AIAVI-202');
+
+    // Non-overridden files still fall back cleanly to built-in templates, and existing domain omits ## Purpose
+    const secondProposal = await fs.readFile(path.join(secondDir, 'proposal.md'), 'utf8');
+    expect(secondProposal).toContain('# Proposal: feat-AIAVI-202-batch-cap');
+
+    const secondDeltaSpec = await fs.readFile(
+      path.join(secondDir, 'delta', 'inference', 'spec.md'),
+      'utf8'
+    );
+    expect(secondDeltaSpec).not.toContain('## Purpose');
+    expect(secondDeltaSpec).toContain('### INF-A1:');
+  });
 });

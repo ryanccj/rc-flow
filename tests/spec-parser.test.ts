@@ -187,4 +187,88 @@ describe('spec-parser', () => {
     expect(CHANGE_DIR_REGEX.test('test-AIAVI-123-add-retry-suite')).toBe(true);
     expect(CHANGE_DIR_REGEX.test('test-only-AIAVI-123-slug')).toBe(false);
   });
+
+  it('parses grouped hierarchical tasks with numbered slice items and tier tags', () => {
+    const tasksMd = [
+      '# Tasks: feat-101-slices',
+      '',
+      '## 1. Slice 1 — Core',
+      '- [x] 1.1 [L1] Add unit tests',
+      '- [ ] 1.2 [L1] Implement core logic',
+      '',
+      '## 2. Slice 2 — Env',
+      '- [ ] 2.1 Missing tier tag',
+      '- [ ] 2.2 [L2] Verify in K8s'
+    ].join('\n');
+
+    const parsed = parseTasksFile(tasksMd);
+    expect(parsed.total).toBe(4);
+    expect(parsed.completed).toBe(1);
+    expect(parsed.missingTierLines).toEqual([8]);
+  });
+
+  it('promotes non-empty ## Purpose on first merge, skips comment-only Purpose, and preserves existing Purpose', () => {
+    const freshBase = '# inference: Specification\n';
+
+    const commentOnlyDelta = [
+      '# Delta Spec: inference (feat-1-init)',
+      '',
+      '## Purpose',
+      '<!-- 1-2 sentences describing what this domain owns. -->',
+      '',
+      '## ADDED',
+      '### INF-A1: Timeout handling',
+      'The system MUST enforce request deadlines.',
+      '- **WHEN** inference exceeds 5s',
+      '- **THEN** return HTTP 504 with Retry-After'
+    ].join('\n');
+
+    const mergedWithoutPurpose = mergeDeltaMarkdown(freshBase, commentOnlyDelta, 'feat-1-init');
+    expect(mergedWithoutPurpose).not.toContain('## Purpose');
+    expect(mergedWithoutPurpose).toContain('### INF-A1: Timeout handling');
+    expect(mergedWithoutPurpose).toContain('- **WHEN** inference exceeds 5s');
+    expect(mergedWithoutPurpose).toContain('- **THEN** return HTTP 504 with Retry-After');
+
+    const deltaWithPurpose = [
+      '# Delta Spec: inference (feat-2-purpose)',
+      '',
+      '## Purpose',
+      '<!-- placeholder comment to ignore -->',
+      'Owns model serving admission control, batching, and timeout contracts.',
+      '',
+      '## ADDED',
+      '### INF-A2: Batch admission',
+      'The system MUST cap batch sizes.',
+      '- **WHEN** batch size exceeds configured limit',
+      '- **THEN** reject with HTTP 413'
+    ].join('\n');
+
+    const mergedWithPurpose = mergeDeltaMarkdown(freshBase, deltaWithPurpose, 'feat-2-purpose');
+    expect(mergedWithPurpose).toContain(
+      '# inference: Specification\n\n## Purpose\nOwns model serving admission control, batching, and timeout contracts.'
+    );
+    expect(mergedWithPurpose).not.toContain('placeholder comment to ignore');
+    expect(mergedWithPurpose).toContain('### INF-A2: Batch admission');
+
+    const secondDelta = [
+      '# Delta Spec: inference (feat-3-modify)',
+      '',
+      '## Purpose',
+      'Attempted overwrite that must be ignored for existing domains.',
+      '',
+      '## MODIFIED',
+      '### INF-A2: Batch admission',
+      'The system MUST cap batch sizes and emit metrics.',
+      '- **WHEN** batch size exceeds configured limit',
+      '- **THEN** reject with HTTP 413 and increment rejection counter'
+    ].join('\n');
+
+    const mergedSecond = mergeDeltaMarkdown(mergedWithPurpose, secondDelta, 'feat-3-modify');
+    expect(mergedSecond).toContain(
+      'Owns model serving admission control, batching, and timeout contracts.'
+    );
+    expect(mergedSecond).not.toContain('Attempted overwrite');
+    expect(mergedSecond).toContain('increment rejection counter');
+    expect(mergedSecond).not.toContain('reject with HTTP 413\n');
+  });
 });

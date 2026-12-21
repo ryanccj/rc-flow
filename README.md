@@ -96,18 +96,21 @@ rc archive feat-101-batch-inference
 ├── .claude/skills/<name> -> ../../.agents/skills/<name> # Per-skill symlinks (preserves custom skills & settings*.json)
 └── specs/
     ├── README.md                               # Domain registry (<=4-char uppercase codes: LOT, INF, K8S)
+    ├── templates/                              # Optional Git-shared overrides for `rc new` (proposal/design/tasks/spec/test)
     ├── domains/<domain>/
-    │   ├── spec.md                             # Permanent IDs (LOT-A1); deletions marked [REMOVED]
+    │   ├── spec.md                             # Permanent IDs (LOT-A1) + WHEN/THEN; deletions marked [REMOVED]
     │   └── test.md                             # L1 / L2 / L3 verification matrix (sub-items LOT-A1a/b)
     ├── changes/<type>-<id>-<slug>/
-    │   ├── proposal.md                         # Motivation, scope, issue/research links
-    │   ├── design.md                           # Architect-first contracts + mandatory Migration section
-    │   ├── tasks.md                            # Verifiable vertical slices tagged [L1]/[L2]/[L3]
-    │   └── delta/<domain>/{spec,test}.md       # ADDED / MODIFIED / REMOVED deltas only
+    │   ├── proposal.md                         # Motivation, affected domains, scope, issue/research links
+    │   ├── design.md                           # Context/non-goals, contracts, risks, mandatory Migration, open questions
+    │   ├── tasks.md                            # Grouped vertical slices (1.1, 2.1) tagged [L1]/[L2]/[L3]
+    │   └── delta/<domain>/{spec,test}.md       # ADDED / MODIFIED / REMOVED deltas (+ Purpose for new domains)
     ├── research/                               # Track B experiment configs, results.tsv & reports
     ├── findings/                               # Numbered side discoveries (F-001-*.md) linked to issues
     └── archive/                                # Historical record (YYYY-MM-DD-<change-id>)
 ```
+
+> **Project-level template overrides**: `rc new` loads built-in Markdown templates from `templates/change/`, but checks `specs/templates/` first (e.g., `specs/templates/design.md`, `specs/templates/tasks.feat.md`). Teams can commit custom templates under `specs/templates/` to add company K8s, security, or release checklists without modifying `rc-flow`.
 
 ### Key Structural Guarantees (Enforced Deterministically by `rc lint`)
 - **Permanent Spec IDs (`<CODE>-<Section><Num>`, e.g. `LOT-A1`, with sub-test-items `LOT-A1a`/`LOT-A1b`)**: Retired requirements are marked `[REMOVED]` and never renumbered, keeping git history, issues, and `# Covers: LOT-A1a` annotations auditable forever.
@@ -209,7 +212,7 @@ Saved in [`evals/baselines/gemini-4-neon-medium.json`](./evals/baselines/gemini-
 
 | Upstream Reference | What We Adopted & Why | How We Adapted / Compensated Weaknesses |
 | :--- | :--- | :--- |
-| **[Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** | Delta-based `changes/` vs. `domains/` vs. `archive/` SDD state model and TypeScript CLI ergonomics. | Added permanent Spec IDs (`LOT-A1b` + `[REMOVED]` tombstones), `delta/test.md` (L1/L2/L3), `# Covers:` deterministic `rc lint`, mandatory Migration checks, `findings/`, and `rc-tidy` domain consolidation. |
+| **[Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** | Delta-based `changes/` vs. `domains/` vs. `archive/` SDD state model, `WHEN/THEN` behavioral scenarios, `## Purpose` domain summaries, grouped numbered `tasks.md`, overridable Markdown templates, and TypeScript CLI ergonomics. | Added permanent Spec IDs (`LOT-A1b` + `[REMOVED]` tombstones), `delta/test.md` (L1/L2/L3), `# Covers:` deterministic `rc lint`, mandatory Migration checks, `findings/`, and `rc-tidy` domain consolidation. |
 | **[obra/superpowers](https://github.com/obra/superpowers)** | `brainstorming`, strict Red-Green-Refactor `test-driven-development`, `systematic-debugging`, `verification-before-completion`, and fresh-context subagent isolation. | Stripped mandatory `using-git-worktrees` coupling; scoped strict TDD to per-task L1 slices (with pragmatic L2/L3 separation); added graceful degradation for single-session harnesses. |
 | **[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)** | `interview-me`, `incremental-implementation`, `deprecation-and-migration`, `code-simplification`, WebPerf/A11y/DevTools frontend checks, and the **3-tier `evals/` architecture**. | Compressed verbose 300–400 line prompts into tight ~40–55 line skills; anchored execution to persistent `specs/`; generalized `evals/` to `agy`/Claude/Codex with A/B bake-offs and drift baselines. |
 | **[backnotprop/pstack](https://github.com/backnotprop/pstack)** & `pstack-original` (Lauren Tan / poteto) | `/architect` (types/contracts first), `/interrogate` (proven-finding-only adversarial review), `/blast-radius`, `/no-prose` (blinded ablation), `/correct` (lint ratchet ladder), `/benchmark-checklist`, `create-verification-skill`, and top engineering principles (`encode-lessons-in-structure`, `prove-it-works`, `sequence-verifiable-units`, `fix-root-causes`, `boundary-discipline`, `type-system-discipline`). | Distilled 60+ skills into `AGENTS.md` invariants and focused core skills (`rc-plan`, `rc-review`, `rc-overlay-guide`, `rc-eval`); replaced Cursor-only multi-model orchestration with cross-harness role protocols. |

@@ -18,21 +18,25 @@ Produce a complete, verifiable engineering plan under `specs/changes/<type>-<id>
 ## Workflow
 
 ### 1. Proposal (`proposal.md`)
-- State the concrete problem, issue link, explicit **In Scope / Out of Scope**, and any `specs/research/` reference.
+- State the concrete problem, issue link, **Affected Domains** (matching `delta/<domain>/` and `specs/README.md`), explicit **In Scope / Out of Scope**, and any `specs/research/` reference.
 
 ### 2. Architect-First Design (`design.md`)
 Apply **architect**, **boundary-discipline**, and **type-system-discipline**:
+- **Context & Technical Non-Goals**: Capture technical constraints and boundaries without restating `proposal.md`.
 - **Trace touched layers**: Map every affected boundary (Frontend, Backend, DB, Peripheral Systems, AI Inference, K8s).
 - **Sketch 2 candidate shapes** (types, signatures, module boundaries, state ownership) for any non-trivial change; pick the shape where each piece of state has one owner, illegal states are unrepresentable, and callers know least.
+- **Risks & Mitigations**: Document concrete failure modes and operational hazards (`- **[Risk]** -> Mitigation`).
 - **Mandatory `## Migration & Compatibility` section** (checked by `rc lint`):
   - Database / schema migration (prefer zero-downtime expand-contract)
   - API / inference payload backward compatibility during rolling deployments
   - K8s config / rollout & rollback steps
   - Replace every default `TBD` placeholder with concrete steps or explicit `None`—`rc lint` rejects missing, blank, or `TBD`/`TODO` entries.
+- **Open Questions**: List only genuinely deferrable unknowns (resolve blocking questions before `rc-gate`).
 
 ### 3. Delta Specification (`delta/<domain>/spec.md`)
-- Assign permanent requirement IDs in format `<CODE>-<SectionLetter><Number>` (e.g., `INF-A1`, `INF-A2`).
-- Organize into `## ADDED`, `## MODIFIED`, and `## REMOVED`.
+- For brand-new domains, fill `## Purpose` (1–2 sentences describing domain ownership; `rc archive` promotes it into `specs/domains/<domain>/spec.md`).
+- Assign permanent requirement IDs in format `<CODE>-<SectionLetter><Number>` (e.g., `INF-A1`, `INF-A2`), organized into `## ADDED`, `## MODIFIED`, and `## REMOVED`.
+- Prefer heading blocks (`### INF-A1: <Title>`) with `GIVEN / WHEN / THEN` scenarios for behavioral requirements; use concise `MUST` bullets or tables for pure invariants, NFR thresholds, or schemas.
 - **Never renumber deleted requirements**: mark removed IDs with `[REMOVED]` so historical git logs and `# Covers:` links remain auditable forever.
 
 ### 4. Delta Test Plan (`delta/<domain>/test.md`)
@@ -43,9 +47,10 @@ Map every added/modified Spec ID to explicit verification tiers. Use optional lo
 - Include boundary/failure edge cases (concurrency, retries, timeout, partial rollout, invalid external input).
 
 ### 5. Verifiable Task Breakdown (`tasks.md`)
-- Order work as small vertical slices (`sequence-verifiable-units`), each tagged `[L1]`, `[L2]`, `[L3]`, or `N/A`.
-- For `bug` changes, **Task 1 MUST be writing a failing reproduction test** before any production fix.
-- For `feat` changes, each L1 task pairs test creation (`# Covers: <ID>`) with its minimal implementation.
+- Group work into numbered vertical slices (`## 1. <Slice>`, `- [ ] 1.1 [L1] ...`, `- [ ] 1.2 [L1] ...`), each tagged `[L1]`, `[L2]`, `[L3]`, or `N/A` (`sequence-verifiable-units`).
+- Each slice MUST land its own tests and docs—never defer all testing to a final group.
+- For `bug` changes, **Task 1.1 MUST be writing a failing reproduction test** before any production fix.
+- For `feat` changes, each L1 slice pairs test creation (`# Covers: <ID>`) with its minimal implementation.
 
 ### 6. Pre-Gate Check
 - Run `rc lint --change <change-id>` to confirm structural validity (codes, IDs, Migration section, task tiers).
