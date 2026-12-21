@@ -6,17 +6,15 @@
 ![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white)
 ![Skills](https://img.shields.io/badge/skills-13-6366f1?style=flat-square)
-![Agents](https://img.shields.io/badge/agents-Antigravity%20%C2%B7%20Claude%20%C2%B7%20Codex%20%C2%B7%20Copilot-475569?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
 
-[English](./README.md)
+[English](./README.md) | [zh-TW](./README_zh.md)
 
-**`rc-flow`**（CLI：`rc` / `rc-flow`）是一套以 Git 為基礎的規格與工程工作流系統，支援 **Claude Code**、**Codex**、**GitHub Copilot CLI** 與 **Antigravity**。它以版本化的 `specs/` 狀態機、角色隔離與確定性檢查取代零散 Prompt，適合多層複雜專案（前端、後端、資料庫、AI 推論與 K8s）。
+**`rc-flow`** 是一套規格驅動的工作流，支援 **Antigravity**、**Claude Code**、**Codex**、**Copilot CLI**。它以版本化的 `specs/` 狀態機、角色隔離與確定性檢查取代零散 Prompt，適合多層複雜專案（前端、後端、資料庫與 K8s）。
 
-- **可追溯的規格與測試綁定**：以永久需求編號（`SYS-A1`、子測項 `SYS-A1a`）搭配 `# Covers: <ID>` 對應測試，刪除需求只標 `[REMOVED]` 不重編；由 `rc lint` 以零 LLM Token 成本確定性檢查編號、覆蓋率與必填的 `Migration & Compatibility`。
-- **角色隔離的交付管線**：將唯讀規劃（`rc-plan`）、獨立 AI 審查＋人工拍板閘門（`rc-gate`）、乾淨 Context 逐切片 TDD（`rc apply` / `rc-apply`）與只保留實測證據的審查（`rc-review`）明確拆開，避免自己寫自己審與 Scope Creep。
-- **真實分層驗證與選配尋優**：測試強制分為 L1（單元 TDD）、L2（真實 API/E2E/K8s/推論）與 L3（人工/硬體），禁止以 Mock 冒充通過；遇參數調校或效能尋優問題時，可選用有上限的實驗迴圈（`rc-research`）。
-- **跨工具單一真相來源**：共用單一 `AGENTS.md` 與 `.agents/skills/`，採逐技能軟連結（不覆蓋 `.claude/settings*.json` 與既有自訂技能），並附三層評估框架（`evals/`）驗證技能有效性。
+- **角色隔離管線**：拆分規劃（`rc-plan`）、獨立 AI 審查閘門（`rc-gate`）、乾淨 Context TDD（`rc-apply`）與實證審查（`rc-review`）；規劃前可選配 `rc-research` 處理參數或效能尋優。
+- **驗證與規格追溯**：永久編號透過 `# Covers: <ID>` 綁定測試，分層驗證 **L1** 單元、**L2** 真實環境（API/E2E）與 **L3** 人工檢核，並由零 Token 的 `rc lint` 把關。
+- **跨工具單一真相來源**：共用單一 `AGENTS.md` 與 `.agents/skills/`，採逐技能軟連結（不覆蓋 `.claude/settings*.json` 與既有自訂技能）。
 
 ---
 
@@ -151,16 +149,16 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 
 | 開發工具 | 規則檔載入方式 | 技能目錄 | 隔離機制 |
 | :--- | :--- | :--- | :--- |
-| **Antigravity (`agy`)** | `AGENTS.md`（原生） | `.agents/skills/`（原生） | 原生 Subagent + `rc apply --tool agy` |
+| **Antigravity** | `AGENTS.md`（原生） | `.agents/skills/`（原生） | 原生 Subagent + `rc apply --tool agy` |
 | **Claude Code** | `CLAUDE.md -> AGENTS.md` | `.claude/skills/<name> -> ../../.agents/skills/<name>` | 原生 Subagent + `rc apply --tool claude` |
 | **Codex** | `AGENTS.md`（原生） | `.agents/skills/`（原生） | `rc apply --tool codex` + 分階段角色協議 |
-| **GitHub Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + 分階段角色協議 |
+| **Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + 分階段角色協議 |
 
 > `rc link` 採**逐技能軟連結**，不會整目錄取代或刪除 `.claude/` 或 `.claude/skills/`，確保 `settings.local.json`、Hook 與既有自訂技能不受影響。
 
 ---
 
-## 技能總覽（13 個全英文 Skills）
+## 技能總覽
 
 ### 主要工作流（8）
 | 技能 | 職責 |
@@ -174,8 +172,7 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | [`rc-pr`](./skills/rc-pr/SKILL.md) | CI 就緒檢查、Conventional Commit 與 PR/MR 草稿 |
 | [`rc-archive`](./skills/rc-archive/SKILL.md) | 合併 delta（`spec.md` + `test.md`）、歸檔與歸檔後檢查 |
 
-<details>
-<summary><strong>支援技能（5）</strong></summary>
+### 支援技能（5）
 
 | 技能 | 職責 |
 | :--- | :--- |
@@ -184,8 +181,6 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | [`rc-web-audit`](./skills/rc-web-audit/SKILL.md) | 前端效能、WCAG 2.2 AA 與真實瀏覽器 L2 稽核 |
 | [`rc-overlay-guide`](./skills/rc-overlay-guide/SKILL.md) | 編寫專案專屬 L2/L3 驗證外掛（如 `k8s-verify`）的指南 |
 | [`rc-eval`](./skills/rc-eval/SKILL.md) | *（僅維護 `rc-flow` 使用）* 三層評估、模型飄移偵測與人工核准優化 |
-
-</details>
 
 ---
 

@@ -6,17 +6,15 @@ Spec-driven engineering & empirical R&D workflow CLI + Agent Skills for multi-la
 ![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white)
 ![Skills](https://img.shields.io/badge/skills-13-6366f1?style=flat-square)
-![Agents](https://img.shields.io/badge/agents-Antigravity%20%C2%B7%20Claude%20%C2%B7%20Codex%20%C2%B7%20Copilot-475569?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
 
-[繁體中文](./README_zh.md)
+[English](./README.md) | [zh-TW](./README_zh.md)
 
-**`rc-flow`** (CLI: `rc` / `rc-flow`) is a Git-backed spec & workflow system for AI coding agents across **Claude Code**, **Codex**, **GitHub Copilot CLI**, and **Antigravity**. It replaces ad-hoc prompting with a single versioned state machine (`specs/`), strict role boundaries, and deterministic checks—built for multi-layer repositories (Frontend, Backend, DB, AI inference, and K8s).
+**`rc-flow`** is a spec-driven workflow for AI coding agents across **Antigravity**, **Claude Code**, **Codex**, **Copilot CLI**. It replaces ad-hoc prompting with a single versioned state machine (`specs/`), strict role boundaries, and deterministic checks—built for multi-layer repositories (Frontend, Backend, DB, and K8s).
 
-- **Auditable spec-to-test traceability**: Permanent requirement IDs (`SYS-A1`, sub-items `SYS-A1a`) stay linked to tests via `# Covers: <ID>` and retired items are marked `[REMOVED]`. `rc lint` enforces IDs, coverage, and mandatory `Migration & Compatibility` notes with zero LLM tokens.
-- **Role-isolated delivery pipeline**: Separate read-only planning (`rc-plan`), an independent AI review gate before human sign-off (`rc-gate`), fresh-context per-task TDD (`rc apply` / `rc-apply`), and proven-finding code review (`rc-review`) prevent author bias and scope creep.
-- **Real verification & optional optimization**: Splits tests into L1 (unit TDD), L2 (real API/E2E/K8s/inference), and L3 (manual/hardware) so mocks can't fake completion—plus an optional bounded experiment loop (`rc-research`) when tuning parameters or performance.
-- **Single source of truth across tools**: One `AGENTS.md` and `.agents/skills/` folder shared via per-skill symlinks (never clobbering `.claude/settings*.json` or custom skills), verified by a 3-tier eval harness (`evals/`).
+- **Role-isolated pipeline**: Separates planning (`rc-plan`), AI review gate (`rc-gate`), fresh-context TDD (`rc-apply`), and verified review (`rc-review`)—plus an optional `rc-research` loop before planning for parameter or performance tuning.
+- **Spec-to-test traceability**: Permanent IDs linked via `# Covers: <ID>`, split across **L1** unit, **L2** real env (API/E2E), and **L3** manual checks—enforced by zero-token `rc lint`.
+- **Single source of truth across tools**: One `AGENTS.md` and `.agents/skills/` folder shared via per-skill symlinks (never clobbering `.claude/settings*.json` or custom skills).
 
 ---
 
@@ -151,16 +149,16 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 
 | Harness | Instructions | Skills Path | Isolation |
 | :--- | :--- | :--- | :--- |
-| **Antigravity (`agy`)** | `AGENTS.md` (native) | `.agents/skills/` (native) | Native subagents + `rc apply --tool agy` |
+| **Antigravity** | `AGENTS.md` (native) | `.agents/skills/` (native) | Native subagents + `rc apply --tool agy` |
 | **Claude Code** | `CLAUDE.md -> AGENTS.md` | `.claude/skills/<name> -> ../../.agents/skills/<name>` | Native subagents + `rc apply --tool claude` |
 | **Codex** | `AGENTS.md` (native) | `.agents/skills/` (native) | `rc apply --tool codex` + sequential role protocol |
-| **GitHub Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + sequential role protocol |
+| **Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + sequential role protocol |
 
 > `rc link` creates **per-skill symlinks** rather than replacing `.claude/` or `.claude/skills/`, preserving local settings (`settings.local.json`), hooks, and custom skills.
 
 ---
 
-## Skills Overview (13 English Skills)
+## Skills Overview
 
 ### Primary Workflow (8)
 | Skill | Purpose |
@@ -174,8 +172,7 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | [`rc-pr`](./skills/rc-pr/SKILL.md) | CI readiness, Conventional Commit & PR/MR draft |
 | [`rc-archive`](./skills/rc-archive/SKILL.md) | Delta merge (`spec.md` + `test.md`), archival & post-archive lint |
 
-<details>
-<summary><strong>Supporting Skills (5)</strong></summary>
+### Supporting Skills (5)
 
 | Skill | Purpose |
 | :--- | :--- |
@@ -184,8 +181,6 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | [`rc-web-audit`](./skills/rc-web-audit/SKILL.md) | Frontend WebPerf, WCAG 2.2 AA & browser L2 audit |
 | [`rc-overlay-guide`](./skills/rc-overlay-guide/SKILL.md) | Blueprint for repo-local L2/L3 overlay skills (e.g., `k8s-verify`) |
 | [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only)* 3-tier evals, drift detection & human-gated tuning |
-
-</details>
 
 ---
 
