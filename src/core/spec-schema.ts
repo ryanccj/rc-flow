@@ -1,23 +1,23 @@
 import { z } from 'zod';
 
 /**
- * Capability code: 2-4 uppercase alphanumeric characters (e.g. LOT, INF, K8S, AUTH).
+ * Capability code: 2-4 uppercase alphanumeric characters (e.g. SYS, INF, K8S, AUTH).
  */
 export const CAPABILITY_CODE_REGEX = /^[A-Z0-9]{2,4}$/;
 
 /**
  * Permanent Spec ID: <CODE>-<SectionLetter><Number>[lowercaseSubClause]
- * Examples: LOT-A1, LOT-A1b, K8S-B12a
+ * Examples: SYS-A1, SYS-A1b, K8S-B12a
  */
 export const SPEC_ID_REGEX = /^([A-Z0-9]{2,4})-([A-Z])(\d+)([a-z])?$/;
 
 /**
  * Inline Spec ID definition in spec.md or test.md:
  * Matches list items or headings like:
- *   - `LOT-A1`: ...
- *   - **LOT-A1b** [REMOVED]: ...
- *   ### LOT-A1 ...
- *   | LOT-A1 | L1 | ... |
+ *   - `SYS-A1`: ...
+ *   - **SYS-A1b** [REMOVED]: ...
+ *   ### SYS-A1 ...
+ *   | SYS-A1 | L1 | ... |
  */
 export const SPEC_ID_EXTRACT_REGEX = /\b([A-Z0-9]{2,4}-[A-Z]\d+[a-z]?)\b/g;
 
@@ -84,7 +84,7 @@ export function parseChangeId(changeId: string): ParsedChangeId | undefined {
 
 /**
  * Multi-language Covers annotation in test files:
- * Supports `# Covers: LOT-A1, LOT-A2`, `// Covers: LOT-A1`, `/* Covers: LOT-A1 * /`
+ * Supports `# Covers: SYS-A1, SYS-A2`, `// Covers: SYS-A1`, `/* Covers: SYS-A1 * /`
  */
 export const COVERS_LINE_REGEX = /(?:^|\s)(?:#|\/\/|\/\*)\s*Covers:\s*([^\n*]+)/gi;
 

@@ -28,7 +28,7 @@ Package a reviewed change into a clean, reviewer-friendly commit and Pull/Merge 
 3. **Draft Clean Atomic Commit(s) & PR Body**
    - Polish `pr-draft.md` into a concise, high-signal PR description:
      - **Why / Intent**: 2–3 sentences linked to the Issue (and `specs/research/` report if applicable).
-     - **What Changed**: Grouped by layer/contract, citing Spec IDs (`LOT-A1`, etc.).
+     - **What Changed**: Grouped by layer/contract, citing Spec IDs (`SYS-A1`, etc.).
      - **Verification Evidence**: Exact commands run + L1/L2/L3 status.
      - **Migration & Rollback**: Exact operator steps (or explicit `None`).
      - **Follow-up Findings**: Links to any `specs/findings/F-xxx.md` logged during work.

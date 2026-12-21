@@ -67,7 +67,7 @@ export function parseDomainRegistry(content: string): {
 }
 
 /**
- * Extract the parent Spec ID if `id` is a lowercase sub-item (e.g. `LOT-A1b` -> `LOT-A1`).
+ * Extract the parent Spec ID if `id` is a lowercase sub-item (e.g. `SYS-A1b` -> `SYS-A1`).
  */
 export function getParentSpecId(id: string): string | undefined {
   const m = id.match(SPEC_ID_REGEX);
@@ -77,7 +77,7 @@ export function getParentSpecId(id: string): string | undefined {
 
 /**
  * Resolve a Spec ID against declared specs, allowing lowercase sub-test-items
- * (e.g. `LOT-A1a`, `LOT-A1b`) to match their parent requirement (`LOT-A1`).
+ * (e.g. `SYS-A1a`, `SYS-A1b`) to match their parent requirement (`SYS-A1`).
  */
 export function resolveSpecEntry(
   id: string,
@@ -97,8 +97,8 @@ export interface SpecDeclarationMatch {
 
 /**
  * Shared Spec ID declaration matcher used by both `parseSpecEntries` and `mergeDeltaMarkdown`.
- * Recognizes bullets (`- **LOT-A1**: ...`, `- [L1] **LOT-A1a**: ...`),
- * headings (`### LOT-A1 ...`), and table rows (`| LOT-A1 | ... |`).
+ * Recognizes bullets (`- **SYS-A1**: ...`, `- [L1] **SYS-A1a**: ...`),
+ * headings (`### SYS-A1 ...`), and table rows (`| SYS-A1 | ... |`).
  */
 export function matchSpecDeclarationLine(trimmedLine: string): SpecDeclarationMatch | undefined {
   const headingMatch = trimmedLine.match(
@@ -203,8 +203,8 @@ export function findLegacyRequirementHeadings(
 
 /**
  * Parse Spec ID declarations in a `spec.md` file.
- * Recognizes bullet items (`- **LOT-A1**: ...`, `- \`LOT-A1b\`: ...`),
- * headings (`### LOT-A1 ...`), and table rows (`| LOT-A1 | ... |`).
+ * Recognizes bullet items (`- **SYS-A1**: ...`, `- \`SYS-A1b\`: ...`),
+ * headings (`### SYS-A1 ...`), and table rows (`| SYS-A1 | ... |`).
  * Ignores declarations inside single-line or multi-line HTML comments.
  */
 export function parseSpecEntries(content: string, filePath: string): SpecEntry[] {
@@ -238,8 +238,8 @@ export function parseSpecEntries(content: string, filePath: string): SpecEntry[]
 /**
  * Parse L1/L2/L3 test items in a `test.md` file.
  * Supports lines like:
- *   - [L1] `LOT-A1`: Unit test verifying ...
- *   | LOT-A1 | L1 | Unit test ... |
+ *   - [L1] `SYS-A1`: Unit test verifying ...
+ *   | SYS-A1 | L1 | Unit test ... |
  * Ignores examples inside single-line or multi-line HTML comments.
  */
 export function parseTestPlanEntries(content: string, filePath: string): TestPlanEntry[] {
@@ -278,7 +278,7 @@ export function parseTestPlanEntries(content: string, filePath: string): TestPla
 }
 
 /**
- * Extract `# Covers: LOT-A1, LOT-A2` / `// Covers: LOT-A1` annotations from source/test content.
+ * Extract `# Covers: SYS-A1, SYS-A2` / `// Covers: SYS-A1` annotations from source/test content.
  */
 export function extractCoversFromContent(content: string, filePath: string): CoverReference[] {
   const refs: CoverReference[] = [];

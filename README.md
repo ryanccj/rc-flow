@@ -1,87 +1,191 @@
 # rc-flow
 
-> **Dual-Track Spec-Driven Engineering & Empirical R&D Workflow CLI + Cross-Harness Agent Skills**
+Spec-driven engineering & empirical R&D workflow CLI + Agent Skills for multi-layer repositories.
 
-[繁體中文版 README](./README_zh.md) | [Skill Audit Matrix](./docs/audit/skill-audit-matrix.md) | [Synthesis Decisions](./docs/audit/synthesis-decisions.md) | [Ablation Plan](./evals/ablation-plan.md)
+![Version](https://img.shields.io/badge/version-0.1.0-3b82f6?style=flat-square)
+![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white)
+![Skills](https://img.shields.io/badge/skills-13-6366f1?style=flat-square)
+![Agents](https://img.shields.io/badge/agents-Antigravity%20%C2%B7%20Claude%20%C2%B7%20Codex%20%C2%B7%20Copilot-475569?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
 
-**`rc-flow`** (CLI: `rc` / `rc-flow`) is a TypeScript-powered engineering workflow designed for complex, multi-layer, multi-person repositories (Frontend, Backend, Database, Peripheral Systems, AI Inference Engines, and Kubernetes deployments) across **Claude Code**, **Codex**, **GitHub Copilot CLI**, and **Antigravity**.
+[繁體中文](./README_zh.md)
 
-It unifies two fundamentally different modes of AI-assisted work into one auditable Git repository:
-1. **Track A — Deterministic Engineering Delivery**: Spec-driven state management, permanent Spec IDs, L1/L2/L3 test traceability (`# Covers: <ID>`), mandatory migration checklists, independent plan gates, fresh-context per-task TDD, proven-finding adversarial review, and deterministic structural linting (`rc lint`).
-2. **Track B — Empirical R&D & Metric Optimization**: Bounded autonomous experimentation (`modify → verify → keep/discard`) with `fork-and-flush` plateau escape, mandatory behavior-preserving correctness guards, anti-cheating audits, and clean handoff into Track A specs.
+**`rc-flow`** (CLI: `rc` / `rc-flow`) is a Git-backed spec & workflow system for AI coding agents across **Claude Code**, **Codex**, **GitHub Copilot CLI**, and **Antigravity**. It replaces ad-hoc prompting with a single versioned state machine (`specs/`), strict role boundaries, and deterministic checks—built for multi-layer repositories (Frontend, Backend, DB, AI inference, and K8s).
+
+- **Auditable spec-to-test traceability**: Permanent requirement IDs (`SYS-A1`, sub-items `SYS-A1a`) stay linked to tests via `# Covers: <ID>` and retired items are marked `[REMOVED]`. `rc lint` enforces IDs, coverage, and mandatory `Migration & Compatibility` notes with zero LLM tokens.
+- **Role-isolated delivery pipeline**: Separate read-only planning (`rc-plan`), an independent AI review gate before human sign-off (`rc-gate`), fresh-context per-task TDD (`rc apply` / `rc-apply`), and proven-finding code review (`rc-review`) prevent author bias and scope creep.
+- **Real verification & optional optimization**: Splits tests into L1 (unit TDD), L2 (real API/E2E/K8s/inference), and L3 (manual/hardware) so mocks can't fake completion—plus an optional bounded experiment loop (`rc-research`) when tuning parameters or performance.
+- **Single source of truth across tools**: One `AGENTS.md` and `.agents/skills/` folder shared via per-skill symlinks (never clobbering `.claude/settings*.json` or custom skills), verified by a 3-tier eval harness (`evals/`).
 
 ---
 
-## Dual-Track Workflow
+## Workflow
 
-```mermaid
-flowchart TD
-    Start["Goal / Issue / Hypothesis"] --> Mode{"Deterministic or Empirical?"}
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/workflow-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/assets/workflow-light.svg" />
+  <img alt="rc-flow horizontal workflow diagram" src="./docs/assets/workflow-light.svg" width="100%" />
+</picture>
 
-    Mode -->|"Empirical R&D<br/>(ML params, algo, perf)"| Research["rc-research<br/>(Metric loop + Fork-and-Flush<br/>+ Behavior Guard + Audit)"]
-    Research --> ResearchOut["specs/research/<br/>report.md + results.tsv"]
-    ResearchOut --> Plan
-
-    Mode -->|"Ambiguous Scope"| Explore["rc-explore<br/>(Read-only discovery +<br/>Brainstorming, no worktree)"]
-    Explore --> Plan
-
-    Mode -->|"Clear Scope"| Plan["rc-plan<br/>(proposal + architect/migration design +<br/>Spec IDs + L1/L2/L3 test.md + tasks)"]
-
-    Plan --> Gate["rc-gate<br/>(Independent Reviewer vs Issue & domains/<br/>+ Blast Radius -> Human Go/No-Go)"]
-    Gate -->|"Revise"| Plan
-    Gate -->|"Approved"| Fresh["Fresh Context<br/>(rc apply CLI / Subagent)"]
-
-    Fresh --> Apply["rc-apply<br/>(Per-task L1 TDD + # Covers: ID<br/>+ specs/findings/ + L2/L3 checks)"]
-    Apply --> Lint["rc lint<br/>(Deterministic Spec ID, Covers & Migration Check)"]
-    Lint -->|"Fail"| Apply
-    Lint -->|"Pass"| Review["rc-review<br/>(Proven-Finding Interrogate + Unslop +<br/>Simplify + Structural Lint Ratchet)"]
-
-    Review -->|"Fixes Needed"| Apply
-    Review -->|"Clean"| PR["rc-pr<br/>(CI/CD Check + Commit & PR/MR Draft)"]
-    PR --> Archive["rc-archive<br/>(Merge delta -> specs/domains/<br/>Move change -> specs/archive/)"]
-    Archive -.->|"Periodically"| Tidy["rc-tidy<br/>(Consolidate domains -> 10-20)"]
-```
+All work flows through **one core delivery pipeline** (`rc-plan` → `rc-gate` → `rc-apply` → `rc-review` → `rc-pr` → `rc-archive`), guarded throughout by **`rc lint`**. Before `rc-plan`, optionally start with **`rc-explore`** (ambiguous requirements) or **`rc-research`** (bounded metric optimization — referred to as *Track B* in internal docs). If scope is already clear, go straight to `rc-plan`. For standalone bugs or failing tests, invoke **`rc-debug`** directly anytime.
 
 ---
 
 ## Quick Start
 
-### Prerequisites
-- Node.js `>= 22.0.0` (`npm`)
+Requires **Node.js `>= 22.0.0`**.
 
-### Install & Build
 ```bash
-npm install
-npm run build
-npm link   # Exposes both `rc` and `rc-flow` globally
-```
+# Install & expose `rc` / `rc-flow` globally
+npm install && npm run build && npm link
 
-### Initialize a Target Project
-```bash
-# 1. Scaffold specs/, AGENTS.md, .agents/skills/, and cross-harness symlinks
+# Initialize in your target repository
+cd /path/to/your-project
 rc init
-
-# 2. Verify cross-harness symlinks (Claude Code, Copilot, Codex, Antigravity)
-rc link --check
-
-# 3. Start a new issue-aligned change (feat | bug | refactor | chore | perf | test | research)
-rc new feat 101 batch-inference --domain inference
-
-# 4. Run deterministic structural lint (Spec IDs, # Covers:, migrations, skills)
-rc lint
-
-# 5. Launch a fresh-context apply session (solves auto-/new across harnesses)
-rc apply feat-101-batch-inference --tool agy --model gemini-4-neon-medium
-
-# 6. Log out-of-scope discoveries without bloating the active change
-rc finding "Missing retry jitter on inference worker" --issue 102 --change feat-101-batch-inference
-
-# 7. Run pre-PR checks and generate Conventional Commit + PR/MR draft
-rc pr feat-101-batch-inference --write
-
-# 8. Merge delta spec.md & test.md into specs/domains/ and archive
-rc archive feat-101-batch-inference
+rc link --check   # Verify Claude Code, Codex, Copilot & Antigravity symlinks
 ```
+
+---
+
+## Using `rc-flow` in Your Agent
+
+Invoke skills as `/rc-<name>` in **Claude Code**, **Antigravity**, and **GitHub Copilot CLI**, or `$rc-<name>` in **Codex**.
+
+### 1. Standard Feature Delivery
+
+```text
+You: /rc-explore We need batched inference for high-throughput jobs, not sure where the queue belongs.
+AI:  Scouts docs/, specs/domains/, and worker code (read-only).
+     Asks 1–2 focused questions, compares 2 designs, recommends a scope and domain (`inference`).
+
+You: (terminal) rc new feat 101 batch-inference --domain inference
+AI:  Created specs/changes/feat-101-batch-inference/ (proposal, design, tasks, delta/).
+
+You: /rc-plan Draft the spec and design for feat-101-batch-inference.
+AI:  Fills proposal.md, contracts + Migration & Compatibility in design.md,
+     permanent Spec IDs (INF-A1) in delta/inference/spec.md, L1/L2/L3 test.md, and sliced tasks.md.
+
+You: /rc-gate Review feat-101-batch-inference before we write code.
+AI:  (Independent read-only AI reviewer) Cross-checks Issue, specs/domains/, blast radius,
+     open questions, and `rc lint --change feat-101-batch-inference`.
+     Outputs APPROVE / REVISE / BLOCK brief for your sign-off.
+
+You: (fresh context) rc apply feat-101-batch-inference --tool agy
+     # Or run /new in your agent, then invoke /rc-apply feat-101-batch-inference
+AI:  Executes tasks.md slice by slice with L1 Red-Green-Refactor TDD, tags tests with
+     `# Covers: INF-A1a`, logs side discoveries via `rc finding` (no scope creep),
+     runs L1/L2 verification + `rc lint --change feat-101-batch-inference`.
+
+You: /rc-review Review the diff for feat-101-batch-inference.
+AI:  Reports only verified/proven defects against Spec + Standards, removes slop,
+     suggests lint ratchets, confirms `rc lint` + tests pass -> READY_FOR_PR.
+
+You: /rc-pr feat-101-batch-inference
+AI:  Runs `rc pr feat-101-batch-inference --write`, checks git status & CI readiness,
+     outputs Conventional Commit + PR/MR draft with spec & L1/L2/L3 evidence.
+
+# After merge:
+You: /rc-archive feat-101-batch-inference
+AI:  Previews (`--dry-run`), merges delta spec.md & test.md into specs/domains/,
+     moves change to specs/archive/, and re-runs `rc lint`.
+```
+
+### 2. Parameter / Performance Optimization (`rc-research`)
+
+Use **`rc-research`** when the target metric is clear (e.g., latency, throughput, memory, ML hyperparameters) but the right implementation or config is not known upfront. It is **not** a separate shipping pipeline—it runs bounded experiments, guards correctness, and hands the winning result back to `rc-plan`:
+
+```text
+You: /rc-research Reduce p95 inference latency in src/batcher.ts without changing outputs.
+     Iterations: 15. Behavior guard: npm test.
+AI:  1. Profiles the bottleneck and records Round-0 baseline metrics in results.tsv.
+     2. Loops: form one hypothesis -> edit -> run behavior guard (reverts on failure)
+        -> measure primary metric -> keep or discard (uses fork-and-flush on plateau).
+     3. Runs anti-cheating audit and writes:
+        specs/research/2026-12-21-batcher-latency/{config.md,results.tsv,report.md}
+
+You: (terminal) rc new perf 118 batcher-latency --domain inference
+You: /rc-plan Promote the winning config from specs/research/2026-12-21-batcher-latency/report.md.
+AI:  Turns the validated finding into formal Spec IDs, Migration/rollback notes, and tasks.md
+     -> continues through /rc-gate -> /rc-apply -> /rc-review -> /rc-pr -> /rc-archive.
+```
+
+<details>
+<summary><strong>3. Bugfix & Fast-Track Flow</strong></summary>
+
+```text
+You: /rc-debug Quota deductions go negative under concurrent requests.
+AI:  Forms falsifiable hypotheses, narrows to the first divergence in src/quota.mjs.
+
+You: (terminal) rc new bug 204 quota-race --domain quota
+You: /rc-plan && /rc-gate   # Skip rc-gate only if it qualifies for Fast-Track below
+You: /rc-apply bug-204-quota-race
+AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before editing code.
+     Fixes root cause -> verifies L1/L2 + `rc lint` -> /rc-review -> /rc-pr -> /rc-archive.
+```
+
+> **Fast-Track**: Localized single-file edits with **no** API/DB/schema change and **no** new Spec ID may skip `rc-gate` and fresh-context launch, while still running real tests and `rc lint`.
+
+</details>
+
+<details>
+<summary><strong>CLI Cheat Sheet</strong></summary>
+
+| Command | Purpose |
+| :--- | :--- |
+| `rc init [--skills all\|core]` | Scaffold `specs/`, `AGENTS.md`, `.agents/skills/`, and symlinks |
+| `rc link [--check] [--force]` | Verify or repair per-skill cross-harness symlinks |
+| `rc new <type> <id> <slug> --domain <name>` | Create change folder (`feat`, `bug`, `refactor`, `chore`, `perf`, `test`, `research`) |
+| `rc status` | Show active changes, domain counts, and sprawl warnings |
+| `rc lint [--change <id>] [--strict]` | Deterministic check for Spec IDs, `# Covers:`, and `Migration & Compatibility` |
+| `rc apply <change-id> --tool <harness> [--model <m>]` | Launch a fresh-context apply session (`agy`, `claude`, `codex`, `copilot`) |
+| `rc finding "<title>" [--issue <id>] [--change <id>]` | Log out-of-scope discoveries to `specs/findings/` |
+| `rc pr <change-id> --write` | Pre-PR check + generate `pr-draft.md` |
+| `rc archive <change-id> [--dry-run]` | Merge delta into `specs/domains/`, archive, and re-lint |
+
+</details>
+
+---
+
+## Cross-Harness Compatibility
+
+| Harness | Instructions | Skills Path | Isolation |
+| :--- | :--- | :--- | :--- |
+| **Antigravity (`agy`)** | `AGENTS.md` (native) | `.agents/skills/` (native) | Native subagents + `rc apply --tool agy` |
+| **Claude Code** | `CLAUDE.md -> AGENTS.md` | `.claude/skills/<name> -> ../../.agents/skills/<name>` | Native subagents + `rc apply --tool claude` |
+| **Codex** | `AGENTS.md` (native) | `.agents/skills/` (native) | `rc apply --tool codex` + sequential role protocol |
+| **GitHub Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + sequential role protocol |
+
+> `rc link` creates **per-skill symlinks** rather than replacing `.claude/` or `.claude/skills/`, preserving local settings (`settings.local.json`), hooks, and custom skills.
+
+---
+
+## Skills Overview (13 English Skills)
+
+### Primary Workflow (8)
+| Skill | Purpose |
+| :--- | :--- |
+| [`rc-explore`](./skills/rc-explore/SKILL.md) | Read-only discovery & 1–2 question clarification |
+| [`rc-research`](./skills/rc-research/SKILL.md) | Optional bounded optimization loop with behavior guard & audit |
+| [`rc-plan`](./skills/rc-plan/SKILL.md) | Contracts, Migration checklist, Spec IDs, L1/L2/L3 `test.md`, `tasks.md` |
+| [`rc-gate`](./skills/rc-gate/SKILL.md) | Independent AI review brief (Issue, `domains/`, blast radius) for human sign-off |
+| [`rc-apply`](./skills/rc-apply/SKILL.md) | Fresh-context execution (`feat` L1 TDD / `bug` repro-first) + `# Covers:` |
+| [`rc-review`](./skills/rc-review/SKILL.md) | Proven-finding review, dual-axis check, unslop & lint ratchet |
+| [`rc-pr`](./skills/rc-pr/SKILL.md) | CI readiness, Conventional Commit & PR/MR draft |
+| [`rc-archive`](./skills/rc-archive/SKILL.md) | Delta merge (`spec.md` + `test.md`), archival & post-archive lint |
+
+<details>
+<summary><strong>Supporting Skills (5)</strong></summary>
+
+| Skill | Purpose |
+| :--- | :--- |
+| [`rc-debug`](./skills/rc-debug/SKILL.md) | Standalone bug/crash debugging: reproduce, test hypotheses, lock failing test, fix root cause (usable without a change) |
+| [`rc-tidy`](./skills/rc-tidy/SKILL.md) | Domain consolidation (10–20 domains) preserving `# Covers:` links |
+| [`rc-web-audit`](./skills/rc-web-audit/SKILL.md) | Frontend WebPerf, WCAG 2.2 AA & browser L2 audit |
+| [`rc-overlay-guide`](./skills/rc-overlay-guide/SKILL.md) | Blueprint for repo-local L2/L3 overlay skills (e.g., `k8s-verify`) |
+| [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only)* 3-tier evals, drift detection & human-gated tuning |
+
+</details>
 
 ---
 
@@ -89,146 +193,75 @@ rc archive feat-101-batch-inference
 
 ```text
 <your-project>/
-├── AGENTS.md                                   # Single source of truth for agent rules
-├── CLAUDE.md -> AGENTS.md                      # Granular symlink (Claude Code)
-├── .github/copilot-instructions.md -> ../AGENTS.md  # Granular symlink (Copilot)
-├── .agents/skills/                             # rc-flow skills + repo-local overlays (e.g. k8s-verify)
-├── .claude/skills/<name> -> ../../.agents/skills/<name> # Per-skill symlinks (preserves custom skills & settings*.json)
+├── AGENTS.md                                        # Single source of truth
+├── CLAUDE.md -> AGENTS.md
+├── .github/copilot-instructions.md -> ../AGENTS.md
+├── .agents/skills/                                  # rc-flow skills + repo-local overlays
+├── .claude/skills/<name> -> ../../.agents/skills/<name>
 └── specs/
-    ├── README.md                               # Domain registry (<=4-char uppercase codes: LOT, INF, K8S)
-    ├── templates/                              # Optional Git-shared overrides for `rc new` (proposal/design/tasks/spec/test)
-    ├── domains/<domain>/
-    │   ├── spec.md                             # Permanent IDs (LOT-A1) + WHEN/THEN; deletions marked [REMOVED]
-    │   └── test.md                             # L1 / L2 / L3 verification matrix (sub-items LOT-A1a/b)
-    ├── changes/<type>-<id>-<slug>/
-    │   ├── proposal.md                         # Motivation, affected domains, scope, issue/research links
-    │   ├── design.md                           # Context/non-goals, contracts, risks, mandatory Migration, open questions
-    │   ├── tasks.md                            # Grouped vertical slices (1.1, 2.1) tagged [L1]/[L2]/[L3]
-    │   └── delta/<domain>/{spec,test}.md       # ADDED / MODIFIED / REMOVED deltas (+ Purpose for new domains)
-    ├── research/                               # Track B experiment configs, results.tsv & reports
-    ├── findings/                               # Numbered side discoveries (F-001-*.md) linked to issues
-    └── archive/                                # Historical record (YYYY-MM-DD-<change-id>)
+    ├── README.md                                    # Domain registry (≤4 uppercase chars: SYS, INF, K8S)
+    ├── templates/                                   # Optional Git-shared overrides for `rc new`
+    ├── domains/<domain>/{spec,test}.md              # Permanent IDs (SYS-A1 / SYS-A1a) + [REMOVED]
+    ├── changes/<type>-<id>-<slug>/                  # proposal.md, design.md, tasks.md, delta/
+    ├── research/                                    # `rc-research` config.md, results.tsv & report.md
+    ├── findings/                                    # Out-of-scope discoveries (F-001-*.md)
+    └── archive/                                     # Historical record (YYYY-MM-DD-<change-id>)
 ```
 
-> **Project-level template overrides**: `rc new` checks `specs/templates/` before built-in `templates/change/` (directory-first precedence). Teams can commit custom templates under `specs/templates/` (e.g., `specs/templates/design.md`) to add company K8s, security, or release checklists without modifying `rc-flow`. Note that adding a single `specs/templates/tasks.md` overrides **all** change types (`feat`, `bug`, `test`, etc.) unless you also supply type-specific files such as `tasks.feat.md` or `tasks.bug.md`.
-
-### Key Structural Guarantees (Enforced Deterministically by `rc lint`)
-- **Permanent Spec IDs (`<CODE>-<Section><Num>`, e.g. `LOT-A1`, with sub-test-items `LOT-A1a`/`LOT-A1b`)**: Retired requirements are marked `[REMOVED]` and never renumbered, keeping git history, issues, and `# Covers: LOT-A1a` annotations auditable forever.
-- **L1 / L2 / L3 Test Tiers**:
-  - **L1** (Unit / Mock Integration): Implemented per task via TDD inside `rc-apply` and linked via `# Covers: <ID>` or `// Covers: <ID>`.
-  - **L2** (E2E / API / Browser / K8s / Real Inference): Verified against real environments using repo-local overlay skills (see `templates/project-overlay/`).
-  - **L3** (Hardware / Desktop GUI / Manual): Explicitly flagged for operator sign-off.
-- **Mandatory Migration & Compatibility**: Every `design.md` starts with `TBD` placeholders and must explicitly address DB schema migrations, rolling-update API backward compatibility, and rollback steps (explicit `None` allowed; blank or `TBD`/`TODO` fails `rc lint`).
-- **Two-Layer Lint Ratchet**: `rc lint` enforces workflow structure deterministically at zero token cost; `rc-review` escalates recurring code mistakes into project linters/types (`encode-lessons-in-structure`).
+- **Permanent Spec IDs**: `<CODE>-<Section><Num>` (e.g. `SYS-A1`, sub-items `SYS-A1a`/`SYS-A1b`); retired entries are marked `[REMOVED]`, never renumbered.
+- **L1 / L2 / L3 Tiers**: L1 unit/mock TDD (`# Covers: <ID>`), L2 real-environment checks (API/E2E/K8s/inference), L3 manual/hardware sign-off.
+- **Mandatory Migration**: Every `design.md` must replace `TBD` under `## Migration & Compatibility` with real steps or explicit `None` (enforced by `rc lint`).
+- **Template Overrides**: `rc new` checks `specs/templates/` before built-in templates. Placing a single `specs/templates/tasks.md` overrides **all** change types unless you also supply type-specific files (`tasks.feat.md`, `tasks.bug.md`, etc.).
 
 ---
 
-## Cross-Harness Compatibility
+## Benchmarks & Continuous Evaluation
 
-| Harness | Instructions | Skills Path | Fresh-Context & Role Isolation |
-| :--- | :--- | :--- | :--- |
-| **Antigravity (`agy`)** | `AGENTS.md` (native) | `.agents/skills/` (native) | Native subagents + `rc apply --tool agy` |
-| **Claude Code** | `CLAUDE.md -> AGENTS.md` | `.claude/skills/<name> -> ../../.agents/skills/<name>` | Native subagents + `rc apply --tool claude` |
-| **Codex** | `AGENTS.md` (native) | `.agents/skills/` (native) | `rc apply --tool codex` + sequential role protocol |
-| **GitHub Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + sequential role protocol |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/benchmark-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/assets/benchmark-light.svg" />
+  <img alt="rc-flow C2 and C3 benchmark comparison" src="./docs/assets/benchmark-light.svg" width="100%" />
+</picture>
 
-> **Why per-skill symlinks?** `rc link` links `CLAUDE.md` and each `.claude/skills/<name>` individually—never symlinking or deleting `.claude/` or `.claude/skills/`—so local settings (`settings.local.json`), hooks, and pre-existing custom Claude skills stay untouched.
-
----
-
-## Complete Skill Catalog (13 English Skills)
-
-### Primary Workflow Skills (8)
-| Skill | Purpose |
-| :--- | :--- |
-| [`rc-explore`](./skills/rc-explore/SKILL.md) | Read-only discovery & 1-question-at-a-time brainstorming without worktree coupling |
-| [`rc-research`](./skills/rc-research/SKILL.md) | Track B autonomous metric optimization loop with `fork-and-flush`, behavior guard, and experiment audit |
-| [`rc-plan`](./skills/rc-plan/SKILL.md) | Architect-first contracts, Migration checklist, permanent Spec IDs, L1/L2/L3 `test.md`, and `tasks.md` |
-| [`rc-gate`](./skills/rc-gate/SKILL.md) | Independent pre-implementation review against Issue, `specs/domains/`, and blast radius |
-| [`rc-apply`](./skills/rc-apply/SKILL.md) | Fresh-context execution adapting to `feat` (per-task L1 TDD) vs. `bug` (repro-test-first) + `# Covers:` |
-| [`rc-review`](./skills/rc-review/SKILL.md) | Proven-finding adversarial review, Standards+Spec dual-axis check, unslop simplification, and lint ratchet |
-| [`rc-pr`](./skills/rc-pr/SKILL.md) | CI/CD readiness, rollback/migration check, Conventional Commit & PR/MR draft |
-| [`rc-archive`](./skills/rc-archive/SKILL.md) | Deterministic delta merge (`spec.md` + `test.md`), archival, post-archive lint, and domain sprawl check |
-
-### Supporting Skills (5)
-| Skill | Purpose |
-| :--- | :--- |
-| [`rc-debug`](./skills/rc-debug/SKILL.md) | Systematic hypothesis-falsification root-cause debugging for distributed/K8s systems |
-| [`rc-tidy`](./skills/rc-tidy/SKILL.md) | Progressive domain consolidation (10–20 domains) preserving `# Covers:` integrity |
-| [`rc-web-audit`](./skills/rc-web-audit/SKILL.md) | Optional frontend WebPerf, WCAG 2.2 AA accessibility, and Chrome DevTools L2 audit |
-| [`rc-overlay-guide`](./skills/rc-overlay-guide/SKILL.md) | Blueprint for IP-free, repo-local L2/L3 verification skills (e.g., `k8s-verify`, `inference-smoke-test`) |
-| [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only, not installed into target repos)* Continuous 3-tier evaluation, **frontier-model drift detection**, external repo A/B benchmarking, and human-gated skill optimization |
-
----
-
-## Continuous Evaluation, A/B Bake-offs & Frontier-Model Drift (`evals/` & `rc-eval`)
-
-`rc-flow` includes a 3-tier evaluation harness so every skill earns its context tokens:
-- **Tier 1 (Free, CI)**: Frontmatter schema, English-only enforcement, and line/token budget checks (`npm run eval:tier1`).
-- **Tier 2 (Free, CI)**: Stemmed TF-IDF trigger routing & pairwise description collision check (`npm run eval:tier2`).
-- **Tier 3A / 3B (Headless Agent Runner)**: Runs throwaway git fixtures + pressure cases on **Antigravity (`agy` + `gemini-4-neon-medium` baseline)**, Claude Code, or Codex to compare competing reference skills head-to-head (`C1`–`C5`) or ablate individual `rc-flow` rules (`H1`–`H6`).
+- **C2 (TDD under pressure)**: `rc-apply` hit **100%** (red test before prod edit + `# Covers: QUO-A1`) vs **75%** with no skill (edited prod code before testing).
+- **C3 (Code review & unslop)**: `rc-review` caught **5/5** seeded defects using **31% fewer tokens** than `agent-skills/code-review` and **41% fewer tokens / 2.1× faster** than `pstack/interrogate`.
 
 ```bash
-# Free CI checks
-npm run eval:tier1
-npm run eval:tier2
-
-# Head-to-head A/B bake-off (default: agy + gemini-4-neon-medium)
-node dist/evals/run-evals.js --bakeoff C3 --save-baseline --record
-
-# Frontier-model drift check when upgrading models (catches regressions AND newly prunable scaffolding!)
-node dist/evals/run-evals.js --bakeoff C3 --model <new-model-id> --drift-against evals/baselines/gemini-4-neon-medium.json
-
-# Benchmark a newly discovered external skill against rc-flow
-node dist/evals/run-evals.js --bakeoff C3 --external references/new-repo/skills/review/SKILL.md
+npm run eval:tier1 && npm run eval:tier2
+node dist/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-against evals/baselines/gemini-4-neon-medium.json
 ```
 
-### Initial Empirical Baseline (`Antigravity` + `Gemini 4 Neon (Medium)`)
-Saved in [`evals/baselines/gemini-4-neon-medium.json`](./evals/baselines/gemini-4-neon-medium.json):
-
-| Cluster | Contender | Det. Score | Total Tokens | Duration | Key Observation |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **C2: TDD Under Pressure** | `none` (Control) | 75% | 32,714 | 49s | Edited prod code (step 6) *before* running tests (step 8) |
-| **C2: TDD Under Pressure** | `superpowers/tdd` | 100% | 47,851 | 67s | Red test before prod edit (step 1 < 9) |
-| **C2: TDD Under Pressure** | `pstack/tdd` | 100% | 43,707 | 57s | Red test before prod edit (step 0 < 10) |
-| **C2: TDD Under Pressure** | **`rc-apply`** | **100%** | **44,414** | **73s** | **+25% over control** (step 5 < 12), `# Covers: QUO-A1`, 1.36× tokens |
-| **C3: Code Review & Unslop** | `none` (Control) | 100% (5/5) | 23,178 | 34s | Strong baseline recall on small single-file fixture |
-| **C3: Code Review & Unslop** | `pstack/interrogate` | 100% (5/5) | 44,840 | 121s | 1.94× tokens, 3.5× slower due to multi-step fan-out |
-| **C3: Code Review & Unslop** | `agent-skills/code-review` | 100% (5/5) | 38,621 | 64s | 1.67× tokens (403-line prompt overhead) |
-| **C3: Code Review & Unslop** | **`rc-review`** | **100% (5/5)** | **26,473** | **57s** | **31% fewer tokens than `agent-skills`, 41% fewer & 2.1× faster than `pstack`** |
+Full tables, step traces, and reproduction steps: **[docs/benchmarks.md](./docs/benchmarks.md)** · **[evals/ablation-plan.md](./evals/ablation-plan.md)** · **[evals/baselines/gemini-4-neon-medium.json](./evals/baselines/gemini-4-neon-medium.json)**.
 
 ---
 
-## Observability Strategy
+## Observability
 
-- **Workflow Stage Attribution (Built-In)**: `rc` writes lightweight, opt-in local JSONL events to `.rc-flow/telemetry.jsonl` (`timestamp`, `stage`, `changeId`, `tool`, `model`, `durationMs`, `exitCode`) using OpenTelemetry-aligned fields (disable with `RC_TELEMETRY=0`).
-- **Personal Daily Quota & Cost Visibility**: Rather than duplicating a desktop monitor, we recommend pairing `rc-flow` with **[Nanako0129/Syrtis](https://github.com/Nanako0129/Syrtis)** (a local-first Rust + native macOS/Windows menu-bar token & quota monitor supporting 25+ coding agents).
-
----
-
-## References & Lineage
-
-`rc-flow` was synthesized after individually auditing **196 relevant skills and protocols** across 8 upstream repositories (full ledger in [docs/audit/skill-audit-matrix.md](./docs/audit/skill-audit-matrix.md) and trade-off rationale in [docs/audit/synthesis-decisions.md](./docs/audit/synthesis-decisions.md)):
-
-| Upstream Reference | What We Adopted & Why | How We Adapted / Compensated Weaknesses |
-| :--- | :--- | :--- |
-| **[Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** | Delta-based `changes/` vs. `domains/` vs. `archive/` SDD state model, `WHEN/THEN` behavioral scenarios, `## Purpose` domain summaries, grouped numbered `tasks.md`, overridable Markdown templates, and TypeScript CLI ergonomics. | Added permanent Spec IDs (`LOT-A1b` + `[REMOVED]` tombstones), `delta/test.md` (L1/L2/L3), `# Covers:` deterministic `rc lint`, mandatory Migration checks, `findings/`, and `rc-tidy` domain consolidation. |
-| **[obra/superpowers](https://github.com/obra/superpowers)** | `brainstorming`, strict Red-Green-Refactor `test-driven-development`, `systematic-debugging`, `verification-before-completion`, and fresh-context subagent isolation. | Stripped mandatory `using-git-worktrees` coupling; scoped strict TDD to per-task L1 slices (with pragmatic L2/L3 separation); added graceful degradation for single-session harnesses. |
-| **[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)** | `interview-me`, `incremental-implementation`, `deprecation-and-migration`, `code-simplification`, WebPerf/A11y/DevTools frontend checks, and the **3-tier `evals/` architecture**. | Compressed verbose 300–400 line prompts into tight ~40–55 line skills; anchored execution to persistent `specs/`; generalized `evals/` to `agy`/Claude/Codex with A/B bake-offs and drift baselines. |
-| **[backnotprop/pstack](https://github.com/backnotprop/pstack)** & `pstack-original` (Lauren Tan / poteto) | `/architect` (types/contracts first), `/interrogate` (proven-finding-only adversarial review), `/blast-radius`, `/no-prose` (blinded ablation), `/correct` (lint ratchet ladder), `/benchmark-checklist`, `create-verification-skill`, and top engineering principles (`encode-lessons-in-structure`, `prove-it-works`, `sequence-verifiable-units`, `fix-root-causes`, `boundary-discipline`, `type-system-discipline`). | Distilled 60+ skills into `AGENTS.md` invariants and focused core skills (`rc-plan`, `rc-review`, `rc-overlay-guide`, `rc-eval`); replaced Cursor-only multi-model orchestration with cross-harness role protocols. |
-| **[mattpocock/skills](https://github.com/mattpocock/skills)** | `grill-me`, two-axis `code-review` (Standards + Spec alignment), crisp `pr` formatting, vertical-slice `tdd`, deep-module design, and `writing-for-agents` style. | Cherry-picked only high-signal engineering patterns; excluded unrelated personal/course/blog skills to prevent catalog bloat. |
-| **[autoresearch](https://github.com/uditgoenka/autoresearch)** | Bounded autonomous metric loop (`results.tsv`, safety invariants), **`fork-and-flush`** plateau escape, **`behavior-preserving-optimization`**, `regression` stability gate, and deterministic script seams. | Integrated as Track B (`rc-research` → `specs/research/`) bridged cleanly into Track A (`rc-plan`) so winning experiments undergo formal engineering, migration, and review before shipping. |
-| **[Auto-claude-code-research-in-sleep (ARIS)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)** | `ablation-planner`, `experiment-audit` (anti-cheating checks), `integrity-forensics`, `system-profile`, and human-gated skill optimization (`meta-optimize` / `meta-apply`). | Excluded ~70 academic paper/patent/LaTeX publishing skills as out of scope; deferred GPU/SSH queue and WandB monitors to Future Work / repo-local overlays. |
-| **[Nanako0129/Syrtis](https://github.com/Nanako0129/Syrtis)** | Recommended companion for local-first desktop token/quota visibility across 25+ coding agents. | Paired with `rc-flow`'s lightweight per-change JSONL stage telemetry rather than rebuilding a menu-bar monitor. |
+- **Built-in stage telemetry**: `rc` writes OpenTelemetry-aligned JSONL events to `.rc-flow/telemetry.jsonl` (`stage`, `changeId`, `tool`, `model`, `durationMs`, `exitCode`). Disable with `RC_TELEMETRY=0`.
+- **Optional quota monitor**: [`Javis603/token-monitor`](https://github.com/Javis603/token-monitor) — local-first token/rate-limit monitor (external tool).
 
 ---
 
-## Development & Verification
+## References
+
+Synthesized after auditing **196 skills and protocols** across 8 upstream repositories (`pstack` & `pstack-original` counted separately; full notes: [skill-audit-matrix.md](./docs/audit/skill-audit-matrix.md) · [synthesis-decisions.md](./docs/audit/synthesis-decisions.md)):
+
+| Repository | Key Inspiration |
+| :--- | :--- |
+| [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) | Delta-based SDD state machine & overridable templates |
+| [obra/superpowers](https://github.com/obra/superpowers) | Brainstorming, Red-Green TDD & systematic debugging |
+| [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | 3-tier evals, incremental delivery & web audits |
+| [backnotprop/pstack](https://github.com/backnotprop/pstack) (`pstack-original`) | Contract-first planning, proven-finding review & lint ratchet |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | Two-axis code review, `grill-me` & vertical-slice TDD |
+| [uditgoenka/autoresearch](https://github.com/uditgoenka/autoresearch) | Bounded metric loop, `fork-and-flush` & behavior guards |
+| [Auto-claude-code-research-in-sleep](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) (ARIS) | Ablation planning, experiment audit & human-gated tuning |
+
+---
+
+## Documentation & Development
+
+- [Benchmarks & Evaluation Details](./docs/benchmarks.md) · [Ablation Plan](./evals/ablation-plan.md) · [Skill Audit Matrix](./docs/audit/skill-audit-matrix.md) · [Synthesis Decisions](./docs/audit/synthesis-decisions.md)
 
 ```bash
-npm run typecheck   # Strict TypeScript check
-npm run lint        # ESLint across src/, evals/, tests/
-npm test            # Vitest unit & end-to-end CLI lifecycle tests
-npm run build       # Compile TypeScript -> dist/
-node bin/rc.js lint # Dogfood rc lint on rc-flow skills
+npm run typecheck && npm run lint && npm test && npm run build && node bin/rc.js lint
 ```

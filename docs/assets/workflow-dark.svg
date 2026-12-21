@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 400" width="1240" height="400" role="img" aria-label="rc-flow horizontal workflow diagram">
+  <defs>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6e7c8f"/>
+    </marker>
+    <marker id="arr-dash-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#647285"/>
+    </marker>
+    <marker id="arr-teal-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#80d1cb"/>
+    </marker>
+    <marker id="arr-purple-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c4b5e6"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.75" y="0.75" width="1238.5" height="398.5" rx="14" fill="#0d1117" stroke="#262c36" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="32" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#e6edf3">rc-flow</text>
+  <text x="84" y="32" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#8b98a8">— Optional pre-plan loops converge into one spec-driven delivery pipeline</text>
+
+  <!-- Optional Pre-Plan Group -->
+  <rect x="196" y="78" width="194" height="190" rx="12" fill="#141a23" stroke="#323c4a" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="212" y="97" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="#8b98a8">OPTIONAL PRE-PLAN</text>
+
+  <!-- Delivery Pipeline Band -->
+  <rect x="462" y="92" width="750" height="144" rx="12" fill="#101b2b" stroke="#274166" stroke-width="1.2"/>
+  <text x="478" y="110" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.06em" fill="#8db8ea">CORE DELIVERY PIPELINE</text>
+
+  <!-- Entry Connections -->
+  <path d="M 146 160 C 176 160, 174 134, 206 134" fill="none" stroke="#80d1cb" stroke-width="1.5" marker-end="url(#arr-teal-dark)"/>
+  <path d="M 146 180 C 176 180, 174 218, 206 218" fill="none" stroke="#c4b5e6" stroke-width="1.5" marker-end="url(#arr-purple-dark)"/>
+
+  <!-- Direct clear-scope path bypassing Optional Pre-Plan -->
+  <path d="M 86 196 L 86 320 Q 86 332 98 332 L 496 332 Q 528 332 528 300 L 528 202" fill="none" stroke="#6e7c8f" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arr-dark)"/>
+  <rect x="218" y="322" width="144" height="20" rx="10" fill="#1f2733"/>
+  <text x="290" y="335.5" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="500" fill="#9aa8b8">clear scope → skip to plan</text>
+
+  <!-- Optional Pre-Plan -> rc-plan -->
+  <path d="M 378 134 C 428 134, 432 162, 474 162" fill="none" stroke="#80d1cb" stroke-width="1.5" marker-end="url(#arr-teal-dark)"/>
+  <path d="M 378 218 C 428 218, 432 182, 474 182" fill="none" stroke="#c4b5e6" stroke-width="1.5" marker-end="url(#arr-purple-dark)"/>
+
+  <!-- Main Delivery Spine Arrows -->
+  <line x1="582" y1="172" x2="606" y2="172" stroke="#6e7c8f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+  <line x1="726" y1="172" x2="750" y2="172" stroke="#6e7c8f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+  <line x1="858" y1="172" x2="882" y2="172" stroke="#6e7c8f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+  <line x1="990" y1="172" x2="1014" y2="172" stroke="#6e7c8f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+  <line x1="1098" y1="172" x2="1116" y2="172" stroke="#6e7c8f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+  <!-- Fresh Context badge above rc-apply -->
+  <rect x="762" y="122" width="84" height="17" rx="8.5" fill="#0d1117" stroke="#4f7fb5" stroke-width="1"/>
+  <text x="804" y="133.5" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#9ec5f2">fresh context</text>
+
+  <!-- Revise loop: rc-gate -> rc-plan -->
+  <path d="M 666 146 C 666 126, 556 126, 556 144" fill="none" stroke="#647285" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#arr-dash-dark)"/>
+  <rect x="590" y="123" width="42" height="15" rx="7.5" fill="#0d1117"/>
+  <text x="611" y="133.5" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#8b98a8">revise</text>
+
+  <!-- Fixes loop: rc-review -> rc-apply -->
+  <path d="M 936 198 C 936 228, 804 228, 804 200" fill="none" stroke="#647285" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#arr-dash-dark)"/>
+  <rect x="850" y="211" width="40" height="15" rx="7.5" fill="#0d1117"/>
+  <text x="870" y="221.5" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#8b98a8">fixes</text>
+
+  <!-- Cross-cutting rc lint guardrail bar (OUTSIDE delivery spine) -->
+  <line x1="666" y1="198" x2="666" y2="258" stroke="#596575" stroke-width="1.1" stroke-dasharray="3 3"/>
+  <line x1="780" y1="198" x2="780" y2="258" stroke="#596575" stroke-width="1.1" stroke-dasharray="3 3"/>
+  <line x1="960" y1="198" x2="960" y2="258" stroke="#596575" stroke-width="1.1" stroke-dasharray="3 3"/>
+  <line x1="1056" y1="198" x2="1056" y2="258" stroke="#596575" stroke-width="1.1" stroke-dasharray="3 3"/>
+
+
+  <rect x="594" y="258" width="490" height="46" rx="8" fill="#19202a" stroke="#596575" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="839" y="278" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" fill="#c4cdd8">rc lint</text>
+  <text x="839" y="294" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#8b98a8">CLI guardrail (gate · apply · review · pr · archive) · Spec IDs · # Covers: · Migration</text>
+
+  <!-- Periodic maintenance: rc-archive -> rc-tidy -->
+  <line x1="1160" y1="198" x2="1160" y2="254" stroke="#647285" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#arr-dash-dark)"/>
+  <text x="1150" y="248" text-anchor="end" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" fill="#8b98a8">periodic</text>
+
+  <!-- Nodes -->
+  
+  <g>
+    <rect x="28" y="144" width="118" height="52" rx="10" fill="#141a23" stroke="#3c4654" stroke-width="1.5"/>
+    <text x="87" y="166" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#e6edf3">Goal / Issue</text>
+    <text x="87" y="183" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">feature, bug, perf</text>
+  </g>
+
+  
+  <g>
+    <rect x="208" y="110" width="170" height="50" rx="10" fill="#122223" stroke="#3a8f8a" stroke-width="1.5"/>
+    <text x="293" y="132" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#80d1cb">rc-explore</text>
+    <text x="293" y="149" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">ambiguous · read-only Q&amp;A</text>
+  </g>
+  
+  <g>
+    <rect x="208" y="192" width="170" height="52" rx="10" fill="#1b1829" stroke="#65538f" stroke-width="1.5"/>
+    <text x="293" y="214" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#c4b5e6">rc-research</text>
+    <text x="293" y="231" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">perf/algo · results.tsv</text>
+  </g>
+
+  
+  <g>
+    <rect x="476" y="146" width="106" height="52" rx="10" fill="#17202c" stroke="#4f7fb5" stroke-width="1.5"/>
+    <text x="529" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#9ec5f2">rc-plan</text>
+    <text x="529" y="185" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">spec · design · tasks</text>
+  </g>
+  
+  <g>
+    <rect x="608" y="146" width="118" height="52" rx="10" fill="#211c13" stroke="#a6823b" stroke-width="1.5"/>
+    <text x="667" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#e5ca8c">rc-gate</text>
+    <text x="667" y="185" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">AI review → approve</text>
+  </g>
+  
+  <g>
+    <rect x="752" y="146" width="106" height="52" rx="10" fill="#17202c" stroke="#4f7fb5" stroke-width="1.5"/>
+    <text x="805" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#9ec5f2">rc-apply</text>
+    <text x="805" y="185" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">TDD · # Covers:</text>
+  </g>
+  
+  <g>
+    <rect x="884" y="146" width="106" height="52" rx="10" fill="#17202c" stroke="#4f7fb5" stroke-width="1.5"/>
+    <text x="937" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#9ec5f2">rc-review</text>
+    <text x="937" y="185" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">verify · unslop</text>
+  </g>
+  
+  <g>
+    <rect x="1016" y="146" width="82" height="52" rx="10" fill="#17202c" stroke="#4f7fb5" stroke-width="1.5"/>
+    <text x="1057" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#9ec5f2">rc-pr</text>
+    <text x="1057" y="185" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">PR draft</text>
+  </g>
+  
+  <g>
+    <rect x="1118" y="146" width="86" height="52" rx="10" fill="#17202c" stroke="#4f7fb5" stroke-width="1.5"/>
+    <text x="1161" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600" fill="#9ec5f2">rc-archive</text>
+    <text x="1161" y="185" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b98a8">merge delta</text>
+  </g>
+
+  <g>
+    <rect x="1108" y="258" width="104" height="46" rx="8" fill="#19202a" stroke="#596575" stroke-width="1.3" stroke-dasharray="5 3"/>
+    <text x="1160" y="278" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" fill="#c4cdd8">rc-tidy</text>
+    <text x="1160" y="294" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#8b98a8">10–20 domains</text>
+  </g>
+
+  <!-- Footer Legend -->
+  <line x1="28" y1="354" x2="1212" y2="354" stroke="#242c37" stroke-width="1"/>
+  <g transform="translate(28, 376)" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b98a8">
+    <rect x="0" y="-9" width="12" height="12" rx="3" fill="#122223" stroke="#3a8f8a" stroke-width="1.2"/>
+    <text x="18" y="1">Discovery</text>
+
+    <rect x="104" y="-9" width="12" height="12" rx="3" fill="#1b1829" stroke="#65538f" stroke-width="1.2"/>
+    <text x="122" y="1">Optimization</text>
+
+    <rect x="224" y="-9" width="12" height="12" rx="3" fill="#17202c" stroke="#4f7fb5" stroke-width="1.2"/>
+    <text x="242" y="1">Primary delivery skill</text>
+
+    <rect x="386" y="-9" width="12" height="12" rx="3" fill="#211c13" stroke="#a6823b" stroke-width="1.2"/>
+    <text x="404" y="1">AI gate + human approval</text>
+
+    <rect x="576" y="-9" width="12" height="12" rx="3" fill="#19202a" stroke="#596575" stroke-width="1.2" stroke-dasharray="3 2"/>
+    <text x="594" y="1">Guardrail / maintenance</text>
+
+    <line x1="762" y1="-3" x2="788" y2="-3" stroke="#647285" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <text x="796" y="1">Iteration / periodic</text>
+  </g>
+</svg>

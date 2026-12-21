@@ -14,7 +14,7 @@ This repository uses **`rc-flow`** (`specs/` + `.agents/skills/`):
 
 ## Non-Negotiable Rules
 
-1. **Specs & Permanent IDs**: All shipped capabilities live in `specs/domains/`. Register capability codes (≤ 4 uppercase chars) in `specs/README.md`. Never renumber deleted Spec IDs—mark them `[REMOVED]`. Use parent IDs (`LOT-A1`) in `spec.md` and optional lowercase sub-test-items (`LOT-A1a`, `LOT-A1b`) in `test.md` / `# Covers:`.
+1. **Specs & Permanent IDs**: All shipped capabilities live in `specs/domains/`. Register capability codes (≤ 4 uppercase chars) in `specs/README.md`. Never renumber deleted Spec IDs—mark them `[REMOVED]`. Use parent IDs (`SYS-A1`) in `spec.md` and optional lowercase sub-test-items (`SYS-A1a`, `SYS-A1b`) in `test.md` / `# Covers:`.
 2. **`specs/` vs `docs/` Authority**: `specs/domains/` is the Agent-first behavioral SSOT (`spec.md` + `test.md`); `docs/` is human-first architecture/onboarding narrative. If `docs/` conflicts with `specs/` or code, `specs/` and code win—log `rc finding` to sync `docs/`.
 3. **Test Traceability (L1 / L2 / L3)**:
    - **L1** (unit / mock integration): Implement per task inside `rc-apply` (TDD Red-Green-Refactor) and tag tests with `# Covers: <SPEC-ID>` or `// Covers: <SPEC-ID>`.

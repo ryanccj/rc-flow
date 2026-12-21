@@ -12,7 +12,7 @@ Produce a complete, verifiable engineering plan under `specs/changes/<type>-<id>
 ## Preconditions
 - Ensure the change directory exists (`rc new <type> <id> <slug> --domain <domain>`).
 - **Fast-Track check**: If the change is a localized single-file fix with no API/DB/schema impact and no new Spec ID, follow Fast-Track in `AGENTS.md` instead of authoring a full heavyweight plan.
-- Read `specs/README.md` to reuse existing domain codes (≤4 uppercase chars, e.g., `LOT`, `INF`, `K8S`). Only propose a new code if no existing domain fits.
+- Read `specs/README.md` to reuse existing domain codes (≤4 uppercase chars, e.g., `SYS`, `INF`, `K8S`). Only propose a new code if no existing domain fits.
 - If bridging from Track B, read the winning `specs/research/.../report.md` and cite its metrics and constraints in `proposal.md`.
 
 ## Workflow
