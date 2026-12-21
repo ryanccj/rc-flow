@@ -1,6 +1,6 @@
 # rc-flow
 
-Spec-driven engineering & empirical R&D workflow CLI + Agent Skills for multi-layer repositories.
+<div align="center">
 
 ![Version](https://img.shields.io/badge/version-0.1.0-3b82f6?style=flat-square)
 ![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white)
@@ -10,7 +10,9 @@ Spec-driven engineering & empirical R&D workflow CLI + Agent Skills for multi-la
 
 [English](./README.md) | [zh-TW](./README_zh.md)
 
-**`rc-flow`** is a spec-driven workflow for AI coding agents across **Antigravity**, **Claude Code**, **Codex**, **Copilot CLI**. It replaces ad-hoc prompting with a single versioned state machine (`specs/`), strict role boundaries, and deterministic checks—built for multi-layer repositories (Frontend, Backend, DB, and K8s).
+</div>
+
+**rc-flow** is a spec-driven workflow for AI coding agents across **Antigravity**, **Claude Code**, **Codex**, **Copilot CLI**. It replaces ad-hoc prompting with a single versioned state machine (`specs/`), strict role boundaries, and deterministic checks—built for multi-layer repositories (Frontend, Backend, DB, and K8s).
 
 - **Role-isolated pipeline**: Separates planning (`rc-plan`), AI review gate (`rc-gate`), fresh-context TDD (`rc-apply`), and verified review (`rc-review`)—plus an optional `rc-research` loop before planning for parameter or performance tuning.
 - **Spec-to-test traceability**: Permanent IDs linked via `# Covers: <ID>`, split across **L1** unit, **L2** real env (API/E2E), and **L3** manual checks—enforced by zero-token `rc lint`.
@@ -246,10 +248,10 @@ Synthesized after auditing **196 skills and protocols** across 8 upstream reposi
 | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) | Delta-based SDD state machine & overridable templates |
 | [obra/superpowers](https://github.com/obra/superpowers) | Brainstorming, Red-Green TDD & systematic debugging |
 | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | 3-tier evals, incremental delivery & web audits |
-| [backnotprop/pstack](https://github.com/backnotprop/pstack) (`pstack-original`) | Contract-first planning, proven-finding review & lint ratchet |
+| [backnotprop/pstack](https://github.com/backnotprop/pstack) ([poteto/pstack](https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code)) | Contract-first planning, proven-finding review & lint ratchet |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | Two-axis code review, `grill-me` & vertical-slice TDD |
 | [uditgoenka/autoresearch](https://github.com/uditgoenka/autoresearch) | Bounded metric loop, `fork-and-flush` & behavior guards |
-| [Auto-claude-code-research-in-sleep](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) (ARIS) | Ablation planning, experiment audit & human-gated tuning |
+| [Auto-claude-code-research-in-sleep](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) | Ablation planning, experiment audit & human-gated tuning |
 
 ---
 

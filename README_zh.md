@@ -1,6 +1,6 @@
 # rc-flow
 
-適用於多層複雜專案的「規格驅動工程 × 實證研發」工作流 CLI 與跨工具 Agent Skills 套件。
+<div align="center">
 
 ![Version](https://img.shields.io/badge/version-0.1.0-3b82f6?style=flat-square)
 ![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white)
@@ -10,7 +10,9 @@
 
 [English](./README.md) | [zh-TW](./README_zh.md)
 
-**`rc-flow`** 是一套規格驅動的工作流，支援 **Antigravity**、**Claude Code**、**Codex**、**Copilot CLI**。它以版本化的 `specs/` 狀態機、角色隔離與確定性檢查取代零散 Prompt，適合多層複雜專案（前端、後端、資料庫與 K8s）。
+</div>
+
+**rc-flow** 是一套規格驅動的工作流，支援 **Antigravity**、**Claude Code**、**Codex**、**Copilot CLI**。它以版本化的 `specs/` 狀態機、角色隔離與確定性檢查取代零散 Prompt，適合多層複雜專案（前端、後端、資料庫與 K8s）。
 
 - **角色隔離管線**：拆分規劃（`rc-plan`）、獨立 AI 審查閘門（`rc-gate`）、乾淨 Context TDD（`rc-apply`）與實證審查（`rc-review`）；規劃前可選配 `rc-research` 處理參數或效能尋優。
 - **驗證與規格追溯**：永久編號透過 `# Covers: <ID>` 綁定測試，分層驗證 **L1** 單元、**L2** 真實環境（API/E2E）與 **L3** 人工檢核，並由零 Token 的 `rc lint` 把關。
@@ -246,10 +248,10 @@ node dist/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-against ev
 | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) | Delta 驅動 SDD 狀態機與可覆蓋模板 |
 | [obra/superpowers](https://github.com/obra/superpowers) | Brainstorming、Red-Green TDD 與系統化除錯 |
 | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | 三層評估框架、漸進交付與前端稽核 |
-| [backnotprop/pstack](https://github.com/backnotprop/pstack)（`pstack-original`） | 契約優先規劃、證據導向審查與防呆 Lint 規則 |
+| [backnotprop/pstack](https://github.com/backnotprop/pstack) ([poteto/pstack](https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code)) | 契約優先規劃、證據導向審查與防呆 Lint 規則 |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | 雙軸 Code Review、`grill-me` 與垂直切片 TDD |
 | [uditgoenka/autoresearch](https://github.com/uditgoenka/autoresearch) | 有上限指標迴圈、`fork-and-flush` 與行為護欄 |
-| [Auto-claude-code-research-in-sleep](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)（ARIS） | 消融計畫、實驗稽核與人工核准優化 |
+| [Auto-claude-code-research-in-sleep](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) | 消融計畫、實驗稽核與人工核准優化 |
 
 ---
 
