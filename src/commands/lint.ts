@@ -9,6 +9,7 @@ import {
   type TestPlanEntry
 } from '../core/spec-schema.js';
 import {
+  findLegacyRequirementHeadings,
   getParentSpecId,
   hasValidMigrationSection,
   parseDomainRegistry,
@@ -103,6 +104,15 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
         if (await pathExists(specFile)) {
           const rel = path.relative(rootDir, specFile);
           const content = await fs.readFile(specFile, 'utf8');
+          for (const legacy of findLegacyRequirementHeadings(content)) {
+            errors.push({
+              severity: 'error',
+              code: 'LEGACY_REQUIREMENT_HEADING',
+              file: rel,
+              line: legacy.line,
+              message: `Found OpenSpec-style heading "${legacy.text}". Rewrite as "### <CODE>-A1: <Title>" (permanent Spec ID required for # Covers and archive merging).`
+            });
+          }
           const parsed = parseSpecEntries(content, rel);
           for (const item of parsed) {
             allSpecEntries.push(item);
@@ -228,6 +238,15 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
           const absDelta = path.join(changePath, relDelta);
           const relFromRoot = path.relative(rootDir, absDelta);
           const content = await fs.readFile(absDelta, 'utf8');
+          for (const legacy of findLegacyRequirementHeadings(content)) {
+            errors.push({
+              severity: 'error',
+              code: 'LEGACY_REQUIREMENT_HEADING',
+              file: relFromRoot,
+              line: legacy.line,
+              message: `Found OpenSpec-style heading "${legacy.text}". Rewrite as "### <CODE>-A1: <Title>" (permanent Spec ID required for # Covers and archive merging).`
+            });
+          }
           const parsed = parseSpecEntries(content, relFromRoot);
           for (const item of parsed) {
             allSpecEntries.push(item);

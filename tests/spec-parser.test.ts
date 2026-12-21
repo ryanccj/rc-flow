@@ -7,8 +7,10 @@ import {
 } from '../src/core/spec-schema.js';
 import {
   extractCoversFromContent,
+  findLegacyRequirementHeadings,
   getParentSpecId,
   hasValidMigrationSection,
+  maskHtmlComments,
   mergeDeltaMarkdown,
   parseDomainRegistry,
   parseSpecEntries,
@@ -270,5 +272,97 @@ describe('spec-parser', () => {
     expect(mergedSecond).not.toContain('Attempted overwrite');
     expect(mergedSecond).toContain('increment rejection counter');
     expect(mergedSecond).not.toContain('reject with HTTP 413\n');
+  });
+
+  it('ignores single-line and multi-line HTML comments across spec, test, task, migration, and merge parsers', () => {
+    const rawLines = [
+      '<!-- multi-line',
+      '### CORE-A1: Fake example',
+      '-->',
+      '<!-- inline --> ### CORE-A2: Real spec <!-- trailing note -->',
+      '```html',
+      '<!-- literal inside fence -->',
+      '```',
+      '### CORE-A3: After fence'
+    ];
+    const masked = maskHtmlComments(rawLines);
+    expect(masked).toHaveLength(rawLines.length);
+    expect(masked[1]).toBe('');
+    expect(masked[3]?.trim()).toBe('### CORE-A2: Real spec');
+    expect(masked[5]).toBe('<!-- literal inside fence -->');
+    expect(masked[7]).toBe('### CORE-A3: After fence');
+
+    const deltaSpec = [
+      '# Delta Spec: core (feat-9-comments)',
+      '',
+      '## ADDED',
+      '<!-- Example:',
+      '### CORE-A1: Commented example',
+      'The system MUST ...',
+      '- **WHEN** something',
+      '- **THEN** nothing',
+      '-->',
+      '',
+      '### CORE-A2: Real requirement',
+      'The system MUST validate payloads.',
+      '',
+      '<!-- trailing comment after real block -->'
+    ].join('\n');
+
+    expect(parseSpecEntries(deltaSpec, 'spec.md').map((e) => e.id)).toEqual(['CORE-A2']);
+
+    const deltaTest = [
+      '# Delta Test Plan: core',
+      '<!-- Example:',
+      '- [L1] **CORE-A1a**: Should be ignored.',
+      '- [L2] **CORE-A1b**: Should be ignored.',
+      '-->',
+      '<!-- Inline: - [L1] **CORE-A9**: Also ignored -->',
+      '- [L1] **CORE-A2**: Real unit test.'
+    ].join('\n');
+
+    expect(parseTestPlanEntries(deltaTest, 'test.md').map((t) => t.id)).toEqual(['CORE-A2']);
+
+    const tasksMd = [
+      '# Tasks',
+      '<!-- Example:',
+      '- [ ] Missing tier in comment',
+      '-->',
+      '- [x] 1.1 [L1] Real task'
+    ].join('\n');
+    expect(parseTasksFile(tasksMd)).toEqual({
+      total: 1,
+      completed: 1,
+      missingTierLines: []
+    });
+
+    expect(
+      hasValidMigrationSection(
+        '## Migration & Compatibility\n<!-- multi-line\nTBD\n-->\n- None'
+      )
+    ).toEqual({ present: true, nonEmpty: true });
+
+    const merged = mergeDeltaMarkdown('# core: Specification\n', deltaSpec, 'feat-9-comments');
+    expect(merged).toContain('### CORE-A2: Real requirement');
+    expect(merged).not.toContain('CORE-A1');
+    expect(merged).not.toContain('trailing comment after real block');
+    expect(merged.match(/-->/g)).toEqual(['-->']); // only the <!-- Merged from ... --> marker
+  });
+
+  it('flags OpenSpec-style ### Requirement: headings outside HTML comments', () => {
+    const content = [
+      '# Delta Spec',
+      '<!-- Example:',
+      '### Requirement: Ignored inside comment',
+      '-->',
+      '### Requirement: User can export CSV',
+      '### Requirement: CORE-A1: Hybrid prefix',
+      '### CORE-A2: Valid rc-flow heading'
+    ].join('\n');
+
+    expect(findLegacyRequirementHeadings(content)).toEqual([
+      { line: 5, text: '### Requirement: User can export CSV' },
+      { line: 6, text: '### Requirement: CORE-A1: Hybrid prefix' }
+    ]);
   });
 });

@@ -110,7 +110,7 @@ rc archive feat-101-batch-inference
     └── archive/                                # Historical record (YYYY-MM-DD-<change-id>)
 ```
 
-> **Project-level template overrides**: `rc new` loads built-in Markdown templates from `templates/change/`, but checks `specs/templates/` first (e.g., `specs/templates/design.md`, `specs/templates/tasks.feat.md`). Teams can commit custom templates under `specs/templates/` to add company K8s, security, or release checklists without modifying `rc-flow`.
+> **Project-level template overrides**: `rc new` checks `specs/templates/` before built-in `templates/change/` (directory-first precedence). Teams can commit custom templates under `specs/templates/` (e.g., `specs/templates/design.md`) to add company K8s, security, or release checklists without modifying `rc-flow`. Note that adding a single `specs/templates/tasks.md` overrides **all** change types (`feat`, `bug`, `test`, etc.) unless you also supply type-specific files such as `tasks.feat.md` or `tasks.bug.md`.
 
 ### Key Structural Guarantees (Enforced Deterministically by `rc lint`)
 - **Permanent Spec IDs (`<CODE>-<Section><Num>`, e.g. `LOT-A1`, with sub-test-items `LOT-A1a`/`LOT-A1b`)**: Retired requirements are marked `[REMOVED]` and never renumbered, keeping git history, issues, and `# Covers: LOT-A1a` annotations auditable forever.

@@ -130,17 +130,89 @@ export function matchSpecDeclarationLine(trimmedLine: string): SpecDeclarationMa
 }
 
 /**
+ * Mask HTML comments (`<!-- ... -->`, single-line and multi-line) while preserving line count
+ * so 1-based line numbers remain accurate for lint diagnostics.
+ * Tracks fenced code blocks outside comments so literal `<!--` examples inside fences do not
+ * hide subsequent Markdown content.
+ */
+export function maskHtmlComments(lines: string[]): string[] {
+  const result: string[] = [];
+  let inComment = false;
+  let inFence = false;
+
+  for (const raw of lines) {
+    if (!inComment && /^\s*```/.test(raw)) {
+      inFence = !inFence;
+      result.push(raw);
+      continue;
+    }
+
+    if (inFence) {
+      result.push(raw);
+      continue;
+    }
+
+    let out = '';
+    let idx = 0;
+    while (idx < raw.length) {
+      if (inComment) {
+        const closeIdx = raw.indexOf('-->', idx);
+        if (closeIdx === -1) {
+          idx = raw.length;
+          break;
+        }
+        inComment = false;
+        idx = closeIdx + 3;
+      } else {
+        const openIdx = raw.indexOf('<!--', idx);
+        if (openIdx === -1) {
+          out += raw.slice(idx);
+          break;
+        }
+        out += raw.slice(idx, openIdx);
+        inComment = true;
+        idx = openIdx + 4;
+      }
+    }
+
+    result.push(out);
+  }
+
+  return result;
+}
+
+/**
+ * Detect OpenSpec-style `### Requirement:` headings that bypass rc-flow's permanent Spec ID format.
+ * Ignores headings inside HTML comments.
+ */
+export function findLegacyRequirementHeadings(
+  content: string
+): Array<{ line: number; text: string }> {
+  const hits: Array<{ line: number; text: string }> = [];
+  const visibleLines = maskHtmlComments(content.split(/\r?\n/));
+
+  for (let i = 0; i < visibleLines.length; i++) {
+    const trimmed = visibleLines[i]?.trim() ?? '';
+    if (/^#{2,6}\s+Requirement\b/i.test(trimmed)) {
+      hits.push({ line: i + 1, text: trimmed });
+    }
+  }
+
+  return hits;
+}
+
+/**
  * Parse Spec ID declarations in a `spec.md` file.
  * Recognizes bullet items (`- **LOT-A1**: ...`, `- \`LOT-A1b\`: ...`),
  * headings (`### LOT-A1 ...`), and table rows (`| LOT-A1 | ... |`).
+ * Ignores declarations inside single-line or multi-line HTML comments.
  */
 export function parseSpecEntries(content: string, filePath: string): SpecEntry[] {
   const entries: SpecEntry[] = [];
-  const lines = content.split(/\r?\n/);
+  const visibleLines = maskHtmlComments(content.split(/\r?\n/));
 
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i] ?? '';
-    const trimmed = raw.trim();
+  for (let i = 0; i < visibleLines.length; i++) {
+    const trimmed = visibleLines[i]?.trim() ?? '';
     if (!trimmed) continue;
 
     const declMatch = matchSpecDeclarationLine(trimmed);
@@ -168,14 +240,14 @@ export function parseSpecEntries(content: string, filePath: string): SpecEntry[]
  * Supports lines like:
  *   - [L1] `LOT-A1`: Unit test verifying ...
  *   | LOT-A1 | L1 | Unit test ... |
+ * Ignores examples inside single-line or multi-line HTML comments.
  */
 export function parseTestPlanEntries(content: string, filePath: string): TestPlanEntry[] {
   const entries: TestPlanEntry[] = [];
-  const lines = content.split(/\r?\n/);
+  const visibleLines = maskHtmlComments(content.split(/\r?\n/));
 
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i] ?? '';
-    const trimmed = raw.trim();
+  for (let i = 0; i < visibleLines.length; i++) {
+    const trimmed = visibleLines[i]?.trim() ?? '';
     if (!trimmed) continue;
 
     const tierMatch = trimmed.match(/\b(L[123])\b/);
@@ -279,17 +351,17 @@ export function hasValidMigrationSection(content: string): {
   present: boolean;
   nonEmpty: boolean;
 } {
-  const lines = content.split(/\r?\n/);
-  const headingIdx = lines.findIndex((l) => /^##\s+Migration\b/i.test(l.trim()));
+  const visibleLines = maskHtmlComments(content.split(/\r?\n/));
+  const headingIdx = visibleLines.findIndex((l) => /^##\s+Migration\b/i.test(l.trim()));
   if (headingIdx === -1) {
     return { present: false, nonEmpty: false };
   }
 
   const bodyLines: string[] = [];
-  for (let i = headingIdx + 1; i < lines.length; i++) {
-    const l = lines[i]?.trim() ?? '';
+  for (let i = headingIdx + 1; i < visibleLines.length; i++) {
+    const l = visibleLines[i]?.trim() ?? '';
     if (/^##\s+/.test(l)) break;
-    if (!l || l.startsWith('<!--')) continue;
+    if (!l) continue;
     bodyLines.push(l);
   }
 
@@ -309,13 +381,13 @@ export function parseTasksFile(content: string): {
   completed: number;
   missingTierLines: number[];
 } {
-  const lines = content.split(/\r?\n/);
+  const visibleLines = maskHtmlComments(content.split(/\r?\n/));
   let total = 0;
   let completed = 0;
   const missingTierLines: number[] = [];
 
-  for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i]?.trim() ?? '';
+  for (let i = 0; i < visibleLines.length; i++) {
+    const trimmed = visibleLines[i]?.trim() ?? '';
     const m = trimmed.match(/^[-*]\s+\[([ xX])\]\s+(.+)$/);
     if (!m) continue;
     total++;
@@ -383,33 +455,34 @@ function getIndentWidth(line: string): number {
 }
 
 function extractSpecBlocks(lines: string[]): SpecBlock[] {
+  const visibleLines = maskHtmlComments(lines);
   const blocks: SpecBlock[] = [];
   let currentSection: SpecBlock['section'] = 'OTHER';
   let i = 0;
 
   while (i < lines.length) {
     const rawLine = lines[i] ?? '';
-    const trimmed = rawLine.trim();
+    const visibleTrimmed = visibleLines[i]?.trim() ?? '';
 
-    if (/^##\s+ADDED\b/i.test(trimmed)) {
+    if (/^##\s+ADDED\b/i.test(visibleTrimmed)) {
       currentSection = 'ADDED';
       i++;
       continue;
     }
-    if (/^##\s+MODIFIED\b/i.test(trimmed)) {
+    if (/^##\s+MODIFIED\b/i.test(visibleTrimmed)) {
       currentSection = 'MODIFIED';
       i++;
       continue;
     }
-    if (/^##\s+REMOVED\b/i.test(trimmed)) {
+    if (/^##\s+REMOVED\b/i.test(visibleTrimmed)) {
       currentSection = 'REMOVED';
       i++;
       continue;
     }
 
-    const decl = matchSpecDeclarationLine(trimmed);
+    const decl = visibleTrimmed ? matchSpecDeclarationLine(visibleTrimmed) : undefined;
     if (!decl) {
-      if (/^#{1,2}\s+/.test(trimmed)) {
+      if (/^#{1,2}\s+/.test(visibleTrimmed)) {
         currentSection = 'OTHER';
       }
       i++;
@@ -428,9 +501,29 @@ function extractSpecBlocks(lines: string[]): SpecBlock[] {
       let j = i + 1;
       while (j < lines.length) {
         const nextRaw = lines[j] ?? '';
+        const nextVisible = visibleLines[j] ?? '';
         const nextTrimmed = nextRaw.trim();
+        const nextVisibleTrimmed = nextVisible.trim();
 
-        if (/^```/.test(nextTrimmed)) {
+        if (/^<!--\s*Merged from\b/.test(nextTrimmed)) break;
+
+        if (!inCodeFence && !nextVisibleTrimmed) {
+          // Skip blank lines and HTML comments only if followed by an indented continuation line.
+          let k = j + 1;
+          while (k < lines.length && !(visibleLines[k]?.trim())) k++;
+          const lookahead = visibleLines[k];
+          if (
+            lookahead !== undefined &&
+            getIndentWidth(lookahead) > baseIndent &&
+            !matchSpecDeclarationLine(lookahead.trim())
+          ) {
+            j++;
+            continue;
+          }
+          break;
+        }
+
+        if (/^```/.test(nextVisibleTrimmed)) {
           if (inCodeFence) {
             inCodeFence = false;
             end = j;
@@ -452,25 +545,9 @@ function extractSpecBlocks(lines: string[]): SpecBlock[] {
           continue;
         }
 
-        if (!nextTrimmed) {
-          // Only include blank lines if followed by an indented continuation line.
-          let k = j + 1;
-          while (k < lines.length && !(lines[k]?.trim())) k++;
-          const lookahead = lines[k];
-          if (
-            lookahead !== undefined &&
-            getIndentWidth(lookahead) > baseIndent &&
-            !matchSpecDeclarationLine(lookahead.trim())
-          ) {
-            j++;
-            continue;
-          }
-          break;
-        }
-
         if (getIndentWidth(nextRaw) <= baseIndent) break;
-        if (matchSpecDeclarationLine(nextTrimmed)) break;
-        if (/^#{1,6}\s+/.test(nextTrimmed)) break;
+        if (matchSpecDeclarationLine(nextVisibleTrimmed)) break;
+        if (/^#{1,6}\s+/.test(nextVisibleTrimmed)) break;
 
         end = j;
         j++;
@@ -482,8 +559,11 @@ function extractSpecBlocks(lines: string[]): SpecBlock[] {
       while (j < lines.length) {
         const nextRaw = lines[j] ?? '';
         const nextTrimmed = nextRaw.trim();
+        const nextVisibleTrimmed = visibleLines[j]?.trim() ?? '';
 
-        if (/^```/.test(nextTrimmed)) {
+        if (/^<!--\s*Merged from\b/.test(nextTrimmed)) break;
+
+        if (/^```/.test(nextVisibleTrimmed)) {
           inCodeFence = !inCodeFence;
           end = j;
           j++;
@@ -496,15 +576,14 @@ function extractSpecBlocks(lines: string[]): SpecBlock[] {
           continue;
         }
 
-        if (!nextTrimmed) {
+        if (!nextVisibleTrimmed) {
           j++;
           continue;
         }
 
-        if (/^<!--\s*Merged from\b/.test(nextTrimmed)) break;
-        const nextHeading = nextTrimmed.match(/^(#{1,6})\s+/);
+        const nextHeading = nextVisibleTrimmed.match(/^(#{1,6})\s+/);
         if (nextHeading && nextHeading[1] && nextHeading[1].length <= level) break;
-        if (matchSpecDeclarationLine(nextTrimmed)) break;
+        if (matchSpecDeclarationLine(nextVisibleTrimmed)) break;
 
         end = j;
         j++;

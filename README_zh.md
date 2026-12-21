@@ -110,7 +110,7 @@ rc archive feat-101-batch-inference
     └── archive/                                     # 已完成變更的歷史歸檔（YYYY-MM-DD-<change-id>）
 ```
 
-> **專案專屬模板覆蓋**：`rc new` 預設載入內建的 `templates/change/*.md`，但會優先讀取目標專案的 `specs/templates/`（例如 `specs/templates/design.md`、`specs/templates/tasks.feat.md`）。團隊可將客製化模板提交進 Git，在不修改 `rc-flow` 本體的前提下加入公司專屬的 K8s、資安或上線檢核欄位。
+> **專案專屬模板覆蓋**：`rc new` 會先查找目標專案的 `specs/templates/`，找不到才 fallback 到內建的 `templates/change/*.md`（目錄優先）。團隊可將客製化模板提交進 Git（例如 `specs/templates/design.md`），在不修改 `rc-flow` 本體的前提下加入公司專屬的 K8s、資安或上線檢核欄位。需注意：若只在 `specs/templates/` 放置單一 `tasks.md`，會**統一覆蓋所有變更類型**（含 `feat`、`bug`、`test`），除非同時提供 `tasks.feat.md`、`tasks.bug.md` 等專屬檔案。
 
 ### 核心結構防呆（由 `rc lint` 確定性把關）
 - **永久規格編號（`<CODE>-<大寫章節><流水號>`，如 `LOT-A1`；子測項 `LOT-A1a`/`LOT-A1b` 向上匹配）**：刪除需求時只標記 `[REMOVED]`、絕不重編，讓 Issue、Git Log 與測試檔開頭的 `# Covers: LOT-A1a` 註解永久有效。

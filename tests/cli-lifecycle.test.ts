@@ -415,4 +415,67 @@ describe('rc-flow full CLI lifecycle', () => {
     expect(secondDeltaSpec).not.toContain('## Purpose');
     expect(secondDeltaSpec).toContain('### INF-A1:');
   });
+
+  it('ignores commented template examples in rc lint & rc archive, rejects ### Requirement:, and applies directory-first tasks.md override', async () => {
+    const dir = await makeTempRepo();
+    await runInit({ rootDir: dir, skills: 'core' });
+
+    // Directory-first override: a single specs/templates/tasks.md overrides feat and bug alike
+    await fs.mkdir(path.join(dir, 'specs', 'templates'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'specs', 'templates', 'tasks.md'),
+      '# Unified Tasks: {{changeId}}\n- [ ] 1.1 [L1] Unified step for {{type}}\n',
+      'utf8'
+    );
+
+    const fresh = await runNewChange({
+      rootDir: dir,
+      type: 'bug',
+      id: '301',
+      slug: 'comment-safety',
+      domain: 'core'
+    });
+    const freshDir = path.join(dir, 'specs', 'changes', fresh.changeId);
+    expect(await fs.readFile(path.join(freshDir, 'tasks.md'), 'utf8')).toContain(
+      'Unified step for bug'
+    );
+
+    // Replace Migration TBDs only; keep default commented example blocks untouched in spec.md/test.md
+    const designRaw = await fs.readFile(path.join(freshDir, 'design.md'), 'utf8');
+    await fs.writeFile(path.join(freshDir, 'design.md'), designRaw.replaceAll(': TBD', ': None'), 'utf8');
+
+    const lintFresh = await runLint({ rootDir: dir, changeId: fresh.changeId, strict: true });
+    expect(lintFresh.ok).toBe(true);
+    expect(lintFresh.stats.specIds).toBe(0);
+    expect(lintFresh.stats.l1TestItems).toBe(0);
+    expect(lintFresh.warnings).toEqual([]);
+
+    // Legacy ### Requirement: headings must fail rc lint in both delta and domain specs
+    await fs.writeFile(
+      path.join(freshDir, 'delta', 'core', 'spec.md'),
+      '# Delta Spec\n\n## ADDED\n### Requirement: Legacy export\nThe system SHALL export CSV.\n',
+      'utf8'
+    );
+    const lintLegacy = await runLint({ rootDir: dir, changeId: fresh.changeId });
+    expect(lintLegacy.ok).toBe(false);
+    expect(lintLegacy.errors.map((e) => e.code)).toContain('LEGACY_REQUIREMENT_HEADING');
+
+    // Also test archiving a delta with only commented template examples does not pollute domain spec/test
+    const clean = await runNewChange({
+      rootDir: dir,
+      type: 'feat',
+      id: '302',
+      slug: 'empty-delta',
+      domain: 'core'
+    });
+    const cleanDir = path.join(dir, 'specs', 'changes', clean.changeId);
+    const cleanDesign = await fs.readFile(path.join(cleanDir, 'design.md'), 'utf8');
+    await fs.writeFile(path.join(cleanDir, 'design.md'), cleanDesign.replaceAll(': TBD', ': None'), 'utf8');
+
+    await runArchive({ rootDir: dir, changeId: clean.changeId });
+    const domainSpec = await fs.readFile(path.join(dir, 'specs', 'domains', 'core', 'spec.md'), 'utf8');
+    const domainTest = await fs.readFile(path.join(dir, 'specs', 'domains', 'core', 'test.md'), 'utf8');
+    expect(domainSpec).not.toContain('CORE-A1');
+    expect(domainTest).not.toContain('CORE-A1a');
+  });
 });
