@@ -22,6 +22,11 @@ import {
   scanCoversInProject
 } from '../core/spec-parser.js';
 import { recordTelemetry } from '../core/telemetry.js';
+import {
+  extractResolvedFindingsWithLine,
+  listFindings,
+  type FindingRecord
+} from './finding.js';
 
 export interface LintOptions {
   rootDir: string;
@@ -167,6 +172,17 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
 
       activeChangeCount = changeFolders.length;
 
+      const findingById = new Map<string, FindingRecord>();
+      if (changeFolders.length > 0) {
+        const allFindings = await listFindings(rootDir);
+        for (const f of allFindings) {
+          const existing = findingById.get(f.id);
+          if (!existing || (!existing.isOpen && f.isOpen)) {
+            findingById.set(f.id, f);
+          }
+        }
+      }
+
       for (const changeName of changeFolders) {
         const changePath = path.join(changesDir, changeName);
         const relChange = path.relative(rootDir, changePath);
@@ -190,6 +206,34 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
               file: path.join(relChange, reqFile),
               message: `Missing required change artifact: ${reqFile}`
             });
+          }
+        }
+
+        // Check proposal.md Resolves Findings references
+        const proposalPath = path.join(changePath, 'proposal.md');
+        if (await pathExists(proposalPath)) {
+          const proposalContent = await fs.readFile(proposalPath, 'utf8');
+          const { ids: resolvedIds, line: resolvesLine } =
+            extractResolvedFindingsWithLine(proposalContent);
+          for (const fid of resolvedIds) {
+            const finding = findingById.get(fid);
+            if (!finding) {
+              warnings.push({
+                severity: 'warning',
+                code: 'UNKNOWN_FINDING_REF',
+                file: path.join(relChange, 'proposal.md'),
+                line: resolvesLine,
+                message: `proposal.md references unknown finding "${fid}" in Resolves Findings.`
+              });
+            } else if (!finding.isOpen) {
+              warnings.push({
+                severity: 'warning',
+                code: 'ALREADY_CLOSED_FINDING',
+                file: path.join(relChange, 'proposal.md'),
+                line: resolvesLine,
+                message: `proposal.md references finding "${fid}" which is already closed (status: ${finding.status}).`
+              });
+            }
           }
         }
 

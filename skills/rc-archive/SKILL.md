@@ -11,7 +11,7 @@ Promote completed change deltas into the permanent domain source of truth (`spec
 
 ## Preconditions
 - Confirm implementation, verification, and review are complete (all L1 tasks checked; L2/L3 verified or explicitly signed off).
-- Preview first with `rc archive <change-id> --dry-run` to inspect which `specs/domains/<domain>/{spec,test}.md` files will be updated.
+- Preview first with `rc archive <change-id> --dry-run` to inspect which `specs/domains/<domain>/{spec,test}.md` files will be updated and which open `specs/findings/` items declared in `proposal.md` will be archived.
 
 ## Workflow
 
@@ -22,7 +22,7 @@ Promote completed change deltas into the permanent domain source of truth (`spec
 
 2. **Execute Deterministic Merge & Move**
    - Run `rc archive <change-id>`.
-   - This merges `delta/<domain>/spec.md` and `delta/<domain>/test.md` into `specs/domains/<domain>/` (promoting `## Purpose` automatically for brand-new domains while preserving existing domain purposes), moves the change folder to `specs/archive/YYYY-MM-DD-<change-id>/`, and re-runs `rc lint` across the entire repo.
+   - This merges `delta/<domain>/spec.md` and `delta/<domain>/test.md` into `specs/domains/<domain>/` (promoting `## Purpose` automatically for brand-new domains while preserving existing domain purposes), moves the change folder to `specs/archive/YYYY-MM-DD-<change-id>/`, automatically resolves and moves open findings declared under `- **Resolves Findings**:` in `proposal.md` to `specs/findings/archive/`, and re-runs `rc lint` across the entire repo.
 
 3. **Reconcile Architecture Notes & `docs/` (Avoid Dual Truth)**
    - Keep `specs/domains/<domain>/` focused on `spec.md` and `test.md`. Only add a thin `specs/domains/<domain>/design.md` for critical agent-facing contract invariants or links to `docs/`—never duplicate full architecture narratives maintained in `docs/`.

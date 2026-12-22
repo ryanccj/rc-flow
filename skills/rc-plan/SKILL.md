@@ -19,6 +19,7 @@ Produce a complete, verifiable engineering plan under `specs/changes/<type>-<id>
 
 ### 1. Proposal (`proposal.md`)
 - State the concrete problem, issue link, **Affected Domains** (matching `delta/<domain>/` and `specs/README.md`), explicit **In Scope / Out of Scope**, and any `specs/research/` reference.
+- When the change resolves open `specs/findings/` items, fill `- **Resolves Findings**: F-NNN` (or pass `--finding F-NNN` to `rc new`) so `rc archive` closes and archives them automatically.
 
 ### 2. Architect-First Design (`design.md`)
 Apply **architect**, **boundary-discipline**, and **type-system-discipline**:

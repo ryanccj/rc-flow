@@ -1,8 +1,24 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseTasksFile, pathExists } from '../core/spec-parser.js';
-import { formatIssueRef } from '../core/spec-schema.js';
-import { normalizeSlug } from './new.js';
+import { listFindings } from './finding.js';
+
+export {
+  CLOSED_FINDING_STATUSES,
+  FINDING_STATUSES,
+  extractResolvedFindingsFromProposal,
+  listFindings,
+  normalizeFindingId,
+  runCloseFinding,
+  runFinding,
+  type ClosedFindingStatus,
+  type CloseFindingOptions,
+  type CloseFindingResult,
+  type FindingOptions,
+  type FindingRecord,
+  type FindingStatus,
+  type ListFindingsOptions
+} from './finding.js';
 
 export interface ChangeSummary {
   id: string;
@@ -15,6 +31,8 @@ export interface StatusReport {
   domains: string[];
   changes: ChangeSummary[];
   findings: string[];
+  openFindingIds: string[];
+  closedFindings: string[];
   researchRuns: string[];
   archivedCount: number;
   suggestTidy: boolean;
@@ -24,14 +42,6 @@ async function listSubdirs(dir: string): Promise<string[]> {
   if (!(await pathExists(dir))) return [];
   return (await fs.readdir(dir, { withFileTypes: true }))
     .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
-}
-
-async function listMarkdownFiles(dir: string): Promise<string[]> {
-  if (!(await pathExists(dir))) return [];
-  return (await fs.readdir(dir, { withFileTypes: true }))
-    .filter((d) => d.isFile() && d.name.endsWith('.md'))
     .map((d) => d.name)
     .sort();
 }
@@ -46,6 +56,8 @@ export async function runStatus(rootDir: string): Promise<StatusReport> {
       domains: [],
       changes: [],
       findings: [],
+      openFindingIds: [],
+      closedFindings: [],
       researchRuns: [],
       archivedCount: 0,
       suggestTidy: false
@@ -68,7 +80,13 @@ export async function runStatus(rootDir: string): Promise<StatusReport> {
     changes.push({ id, completedTasks, totalTasks });
   }
 
-  const findings = await listMarkdownFiles(path.join(specsDir, 'findings'));
+  const allFindings = await listFindings(absRoot);
+  const openRecords = allFindings.filter((f) => f.isOpen);
+  const closedRecords = allFindings.filter((f) => !f.isOpen);
+  const findings = openRecords.map((f) => f.fileName);
+  const openFindingIds = openRecords.map((f) => f.id);
+  const closedFindings = closedRecords.map((f) => f.fileName);
+
   const researchRuns = await listSubdirs(path.join(specsDir, 'research'));
   const archived = await listSubdirs(path.join(specsDir, 'archive'));
 
@@ -77,62 +95,10 @@ export async function runStatus(rootDir: string): Promise<StatusReport> {
     domains,
     changes,
     findings,
+    openFindingIds,
+    closedFindings,
     researchRuns,
     archivedCount: archived.length,
     suggestTidy: domains.length > 20
   };
-}
-
-export interface FindingOptions {
-  rootDir: string;
-  title: string;
-  issue?: string;
-  changeId?: string;
-  severity?: 'low' | 'medium' | 'high';
-}
-
-export async function runFinding(options: FindingOptions): Promise<{
-  id: string;
-  filePath: string;
-}> {
-  const absRoot = path.resolve(options.rootDir);
-  const findingsDir = path.join(absRoot, 'specs', 'findings');
-  await fs.mkdir(findingsDir, { recursive: true });
-
-  const existing = await listMarkdownFiles(findingsDir);
-  let maxNum = 0;
-  for (const name of existing) {
-    const m = name.match(/^F-(\d+)-/);
-    if (m && m[1]) {
-      maxNum = Math.max(maxNum, Number.parseInt(m[1], 10));
-    }
-  }
-
-  const nextNum = String(maxNum + 1).padStart(3, '0');
-  const id = `F-${nextNum}`;
-  const slug = normalizeSlug(options.title) || 'discovery';
-  const fileName = `${id}-${slug}.md`;
-  const absFile = path.join(findingsDir, fileName);
-  const today = new Date().toISOString().slice(0, 10);
-
-  const content = `# ${id}: ${options.title}
-
-- **Date**: ${today}
-- **Severity**: ${options.severity ?? 'medium'}
-- **Issue**: ${options.issue ? formatIssueRef(options.issue) || 'TBD' : 'TBD'}
-- **Discovered During**: ${options.changeId ?? 'N/A'}
-- **Status**: open
-
-## Observation
-<!-- Describe what was discovered and exact file/line or command output evidence. -->
-
-## Why Deferred
-<!-- Explain why this was logged instead of fixed inline (preventing scope creep). -->
-
-## Suggested Structural Fix
-<!-- Can this become a type check, lint rule, or standalone change? -->
-`;
-
-  await fs.writeFile(absFile, content, 'utf8');
-  return { id, filePath: path.relative(absRoot, absFile) };
 }

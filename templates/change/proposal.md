@@ -4,6 +4,7 @@
 - **Issue**: {{issueRef}}
 - **Date**: {{date}}
 - **Status**: draft
+- **Resolves Findings**: {{resolvesFindings}}
 
 ## Problem & Motivation
 

@@ -9,6 +9,7 @@ import {
 import { parseDomainRegistry, pathExists } from '../core/spec-parser.js';
 import { recordTelemetry } from '../core/telemetry.js';
 import { loadChangeTemplate, renderTemplate } from '../core/templates.js';
+import { normalizeFindingId } from './finding.js';
 
 export interface NewChangeOptions {
   rootDir: string;
@@ -16,6 +17,7 @@ export interface NewChangeOptions {
   id: string;
   slug: string;
   domain?: string;
+  findings?: string[];
 }
 
 export interface NewChangeResult {
@@ -68,6 +70,29 @@ export async function runNewChange(options: NewChangeOptions): Promise<NewChange
     throw new Error(`Change already exists: specs/changes/${changeId}`);
   }
 
+  const normalizedFindings: string[] = [];
+  if (options.findings && options.findings.length > 0) {
+    const seen = new Set<string>();
+    for (const rawEntry of options.findings) {
+      for (const token of rawEntry.split(',')) {
+        const trimmed = token.trim();
+        if (!trimmed) continue;
+        const normalized = normalizeFindingId(trimmed);
+        if (!normalized) {
+          throw new Error(
+            `Invalid finding ID "${trimmed}". Expected format like F-001 or 1.`
+          );
+        }
+        if (!seen.has(normalized)) {
+          seen.add(normalized);
+          normalizedFindings.push(normalized);
+        }
+      }
+    }
+  }
+  const resolvesFindings =
+    normalizedFindings.length > 0 ? normalizedFindings.join(', ') : 'None';
+
   const domain = normalizeSlug(options.domain ?? 'core');
   const domainCode = await resolveDomainCode(rootDir, domain);
   const isNewDomain = !(await pathExists(path.join(rootDir, 'specs', 'domains', domain, 'spec.md')));
@@ -88,7 +113,8 @@ export async function runNewChange(options: NewChangeOptions): Promise<NewChange
     date: today,
     domain,
     domainCode,
-    purposeSection
+    purposeSection,
+    resolvesFindings
   };
 
   const [proposalTpl, designTpl, tasksTpl, deltaSpecTpl, deltaTestTpl] = await Promise.all([

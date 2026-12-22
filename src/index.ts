@@ -9,5 +9,6 @@ export * from './commands/lint.js';
 export * from './commands/apply.js';
 export * from './commands/pr.js';
 export * from './commands/archive.js';
+export * from './commands/finding.js';
 export * from './commands/status.js';
 export { buildProgram, runCli } from './cli/index.js';

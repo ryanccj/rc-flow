@@ -2,12 +2,18 @@ import chalk from 'chalk';
 import { Command } from 'commander';
 import { runApply, type HarnessTool } from '../commands/apply.js';
 import { runArchive } from '../commands/archive.js';
+import {
+  listFindings,
+  runCloseFinding,
+  runFinding,
+  type ClosedFindingStatus
+} from '../commands/finding.js';
 import { runInit } from '../commands/init.js';
 import { runLink } from '../commands/link.js';
 import { runLint } from '../commands/lint.js';
 import { runNewChange } from '../commands/new.js';
 import { runPr } from '../commands/pr.js';
-import { runFinding, runStatus } from '../commands/status.js';
+import { runStatus } from '../commands/status.js';
 import type { ChangeType } from '../core/spec-schema.js';
 
 export function buildProgram(): Command {
@@ -68,20 +74,27 @@ export function buildProgram(): Command {
     .argument('<id>', 'Issue number or ticket key (e.g. 123, AIAVI-123)')
     .argument('<slug>', 'Short kebab-case description')
     .option('--domain <name>', 'Initial delta domain folder name', 'core')
+    .option(
+      '-f, --finding <ids>',
+      'Comma-separated finding IDs this change resolves (e.g. F-001,F-002)',
+      (val: string, prev: string[]) => [...prev, ...val.split(',')],
+      [] as string[]
+    )
     .option('-d, --dir <path>', 'Target project root directory', process.cwd())
     .action(
       async (
         type: ChangeType,
         id: string,
         slug: string,
-        opts: { domain: string; dir: string }
+        opts: { domain: string; finding: string[]; dir: string }
       ) => {
         const res = await runNewChange({
           rootDir: opts.dir,
           type,
           id,
           slug,
-          domain: opts.domain
+          domain: opts.domain,
+          findings: opts.finding.length > 0 ? opts.finding : undefined
         });
         console.log(chalk.green(`Created change: ${res.changeId}`));
         for (const f of res.files) {
@@ -192,6 +205,14 @@ export function buildProgram(): Command {
       for (const f of res.mergedFiles) {
         console.log(`  merged: ${f}`);
       }
+      for (const af of res.archivedFindings) {
+        console.log(
+          chalk.green(`  ${prefix}archived finding: ${af.id} (${af.fromPath} -> ${af.toPath})`)
+        );
+      }
+      for (const sf of res.skippedFindings) {
+        console.log(chalk.yellow(`  ${prefix}skipped finding: ${sf.id} (${sf.detail})`));
+      }
       if (res.suggestTidy) {
         console.log(
           chalk.yellow(
@@ -224,32 +245,136 @@ export function buildProgram(): Command {
       for (const c of s.changes) {
         console.log(`    - ${c.id} (${c.completedTasks}/${c.totalTasks} tasks)`);
       }
-      console.log(`  Open findings: ${s.findings.length}`);
+      const openSummary =
+        s.openFindingIds.length > 0
+          ? `${s.findings.length} (${s.openFindingIds.join(', ')})`
+          : '0';
+      console.log(`  Open findings: ${openSummary}`);
+      console.log(`  Closed/archived findings: ${s.closedFindings.length}`);
       console.log(`  Research runs: ${s.researchRuns.length}`);
       console.log(`  Archived changes: ${s.archivedCount}`);
     });
 
-  program
+  const findingCmd = program
     .command('finding')
-    .description('Log a numbered discovery or tech debt item in specs/findings/ without expanding scope')
-    .argument('<title>', 'Short title of the discovery')
+    .description('Log, list, or close numbered discoveries in specs/findings/ without expanding scope')
+    .argument('[title]', 'Short title of the discovery')
     .option('-i, --issue <id>', 'Related issue ID')
     .option('-c, --change <id>', 'Change ID where discovery occurred')
     .option('-s, --severity <level>', 'low | medium | high', 'medium')
-    .option('-d, --dir <path>', 'Target project root directory', process.cwd())
+    .option('-d, --dir <path>', 'Target project root directory')
     .action(
       async (
-        title: string,
-        opts: { issue?: string; change?: string; severity: 'low' | 'medium' | 'high'; dir: string }
+        title: string | undefined,
+        opts: { issue?: string; change?: string; severity: 'low' | 'medium' | 'high'; dir?: string }
       ) => {
+        if (!title) {
+          throw new Error(
+            'Missing finding title. Usage: rc finding "<title>" | rc finding list | rc finding close <F-ID>'
+          );
+        }
         const res = await runFinding({
-          rootDir: opts.dir,
+          rootDir: opts.dir ?? process.cwd(),
           title,
           issue: opts.issue,
           changeId: opts.change,
           severity: opts.severity
         });
         console.log(chalk.green(`Logged finding ${res.id}: ${res.filePath}`));
+      }
+    );
+
+  findingCmd
+    .command('close')
+    .description('Close a finding and archive it to specs/findings/archive/')
+    .argument('<id>', 'Finding ID (e.g. F-001 or 1)')
+    .option('--status <status>', 'Closing status: resolved | wontfix | superseded', 'resolved')
+    .option('--by <ref>', 'Change ID, PR, or reference that resolved this finding')
+    .option('--note <text>', 'Resolution note appended under ## Resolution')
+    .option('--force', 'Update even if finding is already closed', false)
+    .option('-d, --dir <path>', 'Target project root directory')
+    .action(
+      async (
+        id: string,
+        opts: {
+          status: ClosedFindingStatus;
+          by?: string;
+          note?: string;
+          force: boolean;
+          dir?: string;
+        }
+      ) => {
+        const rootDir = opts.dir ?? findingCmd.opts<{ dir?: string }>().dir ?? process.cwd();
+        const res = await runCloseFinding({
+          rootDir,
+          id,
+          status: opts.status,
+          by: opts.by,
+          note: opts.note,
+          force: opts.force
+        });
+        const location = res.moved ? `${res.fromPath} -> ${res.toPath}` : res.toPath;
+        console.log(chalk.green(`Closed finding ${res.id} [${res.status}]: ${location}`));
+      }
+    );
+
+  findingCmd
+    .command('list')
+    .description('List open and/or closed findings in specs/findings/')
+    .option('--open', 'Show only open findings', false)
+    .option('--closed', 'Show only closed/archived findings', false)
+    .option('--all', 'Show all findings (open and closed)', false)
+    .option('--json', 'Output JSON array', false)
+    .option('-d, --dir <path>', 'Target project root directory')
+    .action(
+      async (opts: {
+        open: boolean;
+        closed: boolean;
+        all: boolean;
+        json: boolean;
+        dir?: string;
+      }) => {
+        const modeCount = Number(opts.open) + Number(opts.closed) + Number(opts.all);
+        if (modeCount > 1) {
+          throw new Error('Options --open, --closed, and --all are mutually exclusive.');
+        }
+        const filter: 'open' | 'closed' | 'all' = opts.all
+          ? 'all'
+          : opts.closed
+            ? 'closed'
+            : 'open';
+        const rootDir = opts.dir ?? findingCmd.opts<{ dir?: string }>().dir ?? process.cwd();
+        const all = await listFindings(rootDir);
+        const filtered =
+          filter === 'all'
+            ? all
+            : filter === 'open'
+              ? all.filter((f) => f.isOpen)
+              : all.filter((f) => !f.isOpen);
+
+        if (opts.json) {
+          console.log(JSON.stringify(filtered, null, 2));
+          return;
+        }
+
+        if (filtered.length === 0) {
+          const closedCount = all.filter((f) => !f.isOpen).length;
+          if (filter === 'open' && closedCount > 0) {
+            console.log(
+              `No open findings (${closedCount} closed/archived; use --all or --closed to view).`
+            );
+          } else {
+            console.log(`No ${filter === 'all' ? '' : `${filter} `}findings found.`);
+          }
+          return;
+        }
+
+        for (const f of filtered) {
+          const badge = f.isOpen ? chalk.yellow(f.status) : chalk.green(f.status);
+          const sev = f.severity ? ` [${f.severity}]` : '';
+          const by = f.resolvedBy ? ` (by: ${f.resolvedBy})` : '';
+          console.log(`${f.id} [${badge}]${sev} ${f.title}${by} — ${f.filePath}`);
+        }
       }
     );
 
