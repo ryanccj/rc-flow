@@ -34,7 +34,7 @@ Apply **sequence-verifiable-units** and **test-behavior-not-implementation**:
 ## End-of-Apply Verification Gate
 Before claiming `rc-apply` is complete (`verification-before-completion` & `prove-it-works`):
 1. Run full **L1** test suite + build/typecheck and inspect real exit codes.
-2. Run **L2** verification (E2E, API, Playwright, or repo-local overlay skill such as `k8s-verify` / `inference-smoke-test`). Report real command output—never claim L2 passed based on mocks.
+2. Run **L2** verification (E2E, API, Playwright, or repo-local verification skills listed in `AGENTS.md` under `## L2/L3 Verification Overlays`, such as `k8s-verify` / `inference-smoke-test`). When frontend/UI files changed, invoke **`rc-frontend`** (Lightweight Smoke for small UI tweaks; Full Audit for new pages, layout/routing changes, or major components). Report real command output—never claim L2 passed based on mocks.
 3. List any **L3** items (hardware / manual checks) explicitly for operator sign-off.
 4. Run `rc lint --change <change-id>` and resolve all errors and uncovered L1 warnings.
 5. Hand off to **`rc-review`**.
