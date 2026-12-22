@@ -23,10 +23,10 @@ Isolate the true root cause through falsifiable hypotheses before touching produ
 1. List 2–3 plausible root causes ranked by likelihood and blast radius.
 2. For the top hypothesis, design the **cheapest experiment that would DISPROVE it** (read exact code path, inspect live state, run a minimal repro command, or check recent `git log` / diff).
 3. Record each hypothesis result (`CONFIRMED` / `FALSIFIED` + observed evidence). Never repeat a falsified path.
+4. **Scope gate**: If the fix fits **Fast-Track** (localized edit, no API/DB/schema change, no new/changed Spec ID), continue to Phase 3. Otherwise **stop here** (skip Phases 3–4 to avoid duplicating `rc-apply` Task 1.1) and hand off evidence, first divergence, impacted layers, and spec gap to `rc new bug <id> <slug>` → `rc-plan` (or `rc finding` if out of scope).
 
 ### Phase 3: Lock In a Failing Reproduction Test
-1. Once the root cause is confirmed, write the smallest L1 (or L2 if integration-only) test that reproduces the bug and **observe it FAIL for the exact root cause**.
-2. If the bug stems from a missing spec requirement, log a `bug-<id>-<slug>` change or `rc finding` so the fix stays traceable.
+1. Once the root cause is confirmed, write the smallest L1 (or L2 if integration-only) test in the project's existing test suite (citing `# Covers: <SPEC-ID>` when a domain spec exists) and **observe it FAIL for the exact root cause**.
 
 ### Phase 4: Minimal Root-Cause Fix & Ratchet
 1. Fix the root cause cleanly—do not suppress errors, add arbitrary `sleep` retries, or swallow exceptions.
