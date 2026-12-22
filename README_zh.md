@@ -59,11 +59,9 @@ You: /rc-explore 我們想幫高吞吐任務加上 batch inference，但不確�
 AI:  唯讀盤點 docs/、specs/domains/ 與既有 worker 程式碼。
      每回合只問 1–2 個關鍵問題，比較 2 種方案並建議範圍與領域（`inference`）。
 
-You: (終端機) rc new feat 101 batch-inference --domain inference
-AI:  建立 specs/changes/feat-101-batch-inference/（proposal、design、tasks、delta/）。
-
-You: /rc-plan 幫 feat-101-batch-inference 產出規格與設計。
-AI:  填寫 proposal.md、design.md 的契約與 Migration & Compatibility、
+You: /rc-plan 幫 feat 101 batch-inference（domain: inference）產出規格與設計。
+AI:  若目錄尚未建立會自動執行 `rc new` 產生 specs/changes/feat-101-batch-inference/，
+     接著填寫 proposal.md、design.md 的契約與 Migration & Compatibility、
      delta/inference/spec.md 的永久編號（INF-A1）、L1/L2/L3 test.md 與分組切片 tasks.md。
 
 You: /rc-gate 在開始寫程式前幫我審查 feat-101-batch-inference。
@@ -71,8 +69,8 @@ AI:  （獨立唯讀 AI Reviewer）交叉比對 Issue、specs/domains/、影響�
      待釐清問題與 `rc lint --change feat-101-batch-inference`，
      輸出 APPROVE / REVISE / BLOCK 摘要供人工拍板。
 
-You: (乾淨 Context) rc apply feat-101-batch-inference --tool agy
-     # 或在 Agent 中先執行 /new，再呼叫 /rc-apply feat-101-batch-inference
+You: /new
+You: /rc-apply feat-101-batch-inference
 AI:  依 tasks.md 逐切片執行 L1 Red-Green-Refactor TDD，在測試標註 `# Covers: INF-A1a`；
      途中順手發現的無關問題以 `rc finding` 記錄（避免 Scope Creep）；
      完成後執行 L1/L2 驗證與 `rc lint --change feat-101-batch-inference`。
@@ -104,10 +102,9 @@ AI:  1. 先 Profile 瓶頸並在 results.tsv 記錄 Round-0 基準分數。
      3. 執行防作弊稽核並產出：
         specs/research/2026-12-21-batcher-latency/{config.md,results.tsv,report.md}
 
-You: (終端機) rc new perf 118 batcher-latency --domain inference
-You: /rc-plan 把 specs/research/2026-12-21-batcher-latency/report.md 的勝出配置整理成正式變更。
-AI:  將驗證過的結論轉為永久 Spec ID、Migration/回滾說明與 tasks.md
-     -> 接著走 /rc-gate -> /rc-apply -> /rc-review -> /rc-pr -> /rc-archive。
+You: /rc-plan 把 specs/research/2026-12-21-batcher-latency/report.md 的勝出配置整理成正式變更（perf 118，domain: inference）。
+AI:  自動透過 `rc new` 建立 specs/changes/perf-118-batcher-latency/，將驗證過的結論轉為永久 Spec ID、
+     Migration/回滾說明與 tasks.md -> 接著走 /rc-gate -> /new -> /rc-apply -> /rc-review -> /rc-pr -> /rc-archive。
 ```
 
 <details>
@@ -117,8 +114,8 @@ AI:  將驗證過的結論轉為永久 Spec ID、Migration/回滾說明與 tasks
 You: /rc-debug 並發請求下 quota 扣款會變成負數。
 AI:  建立可證偽假設，定位到 src/quota.mjs 的第一個行為分歧點。
 
-You: (終端機) rc new bug 204 quota-race --domain quota
-You: /rc-plan && /rc-gate   # 若符合下方 Fast-Track 條件可略過 rc-gate
+You: /rc-plan && /rc-gate   # 自動建立 bug-204-quota-race；若符合下方 Fast-Track 條件可略過 rc-gate
+You: /new
 You: /rc-apply bug-204-quota-race
 AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始修改產品碼。
      修復根本原因 -> L1/L2 驗證 + `rc lint` -> /rc-review -> /rc-pr -> /rc-archive。

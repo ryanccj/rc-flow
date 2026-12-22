@@ -27,7 +27,7 @@ Prevent long-term specification fragmentation without forcing premature upfront 
    - Identify:
      - Fragmented micro-domains that belong inside a cohesive parent domain (target: **10–20 domains total**).
      - Unmerged or stale `specs/changes/` folders.
-     - Open `specs/findings/` items to close via `rc finding close <F-ID> --status <resolved|wontfix|superseded>`, or recurring findings (2+ occurrences) to promote into scheduled changes (`rc new ... --finding F-NNN`) or structural lint rules.
+     - Open `specs/findings/` items to close via `rc finding close <F-ID> --status <resolved|wontfix|superseded>`, or recurring findings (2+ occurrences) to promote into scheduled changes via **`/rc-plan`** (linking `F-NNN`) or structural lint rules.
      - Drifted repo-local verification skills whose namespaces, endpoints, or commands no longer match live infrastructure (delegate updates to **`rc-verify`**).
 
 2. **Propose Consolidation Plan**

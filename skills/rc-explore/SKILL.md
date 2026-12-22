@@ -32,4 +32,4 @@ Turn an ambiguous request into sharp, agreed requirements without modifying code
 
 4. **Hand Off Cleanly**
    - Summarize: **Goal**, **Agreed Scope (In / Out)**, **Key Constraints**, **Affected Domains**, and **Recommended Change Type** (`feat`, `bug`, `refactor`, `perf`, or Track B `rc-research` if optimal parameters/algorithms are unknown).
-   - Recommend running `rc new <type> <id> <slug>` followed by **`rc-plan`**.
+   - Hand off directly to **`/rc-plan`** with the recommended `type`, `id` (if known), `slug`, and `domain`.

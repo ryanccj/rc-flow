@@ -10,7 +10,7 @@ category: primary
 Implement `specs/changes/<change-id>/tasks.md` one verifiable unit at a time without cutting corners or expanding scope.
 
 ## Fresh Context & Role Separation
-- **Prefer fresh context**: Launch via `rc apply <change-id>` (or run `/new` first) so planning chatter does not bloat context or bias testing.
+- **Prefer fresh context**: Start from `/new` before invoking **`/rc-apply <change-id>`** so planning chatter does not bloat context or bias testing.
 - **Role isolation**:
   - On harnesses with native subagents (Claude Code, Antigravity), separate **Implementer** and **Test/Verification** passes when tasks are substantial so the same turn does not weaken tests to pass broken code.
   - On single-session harnesses (Copilot CLI, Codex), enforce the same boundary sequentially: write & run failing tests first, then write production code without altering test assertions unless the spec itself changed.

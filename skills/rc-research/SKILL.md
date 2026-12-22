@@ -51,4 +51,4 @@ Write `specs/research/YYYY-MM-DD-<slug>/report.md` containing:
 - Baseline vs. Winner metrics (with variance and hardware/env metadata)
 - Ablation table & rejected hypotheses
 - Exact recommended parameters/algorithm changes
-- Concrete handoff prompt to start `rc new feat|perf <id> <slug>` and **`rc-plan`** for production engineering, contracts, and review.
+- Concrete handoff prompt to invoke **`/rc-plan`** (citing `report.md`, `type`, `slug`, and `domain`) for production engineering, contracts, and review.

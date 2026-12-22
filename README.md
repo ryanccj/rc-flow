@@ -59,11 +59,9 @@ You: /rc-explore We need batched inference for high-throughput jobs, not sure wh
 AI:  Scouts docs/, specs/domains/, and worker code (read-only).
      Asks 1–2 focused questions, compares 2 designs, recommends a scope and domain (`inference`).
 
-You: (terminal) rc new feat 101 batch-inference --domain inference
-AI:  Created specs/changes/feat-101-batch-inference/ (proposal, design, tasks, delta/).
-
-You: /rc-plan Draft the spec and design for feat-101-batch-inference.
-AI:  Fills proposal.md, contracts + Migration & Compatibility in design.md,
+You: /rc-plan Draft the spec and design for feat 101 batch-inference (domain: inference).
+AI:  Scaffolds specs/changes/feat-101-batch-inference/ via `rc new` if missing, then fills
+     proposal.md, contracts + Migration & Compatibility in design.md,
      permanent Spec IDs (INF-A1) in delta/inference/spec.md, L1/L2/L3 test.md, and sliced tasks.md.
 
 You: /rc-gate Review feat-101-batch-inference before we write code.
@@ -71,8 +69,8 @@ AI:  (Independent read-only AI reviewer) Cross-checks Issue, specs/domains/, bla
      open questions, and `rc lint --change feat-101-batch-inference`.
      Outputs APPROVE / REVISE / BLOCK brief for your sign-off.
 
-You: (fresh context) rc apply feat-101-batch-inference --tool agy
-     # Or run /new in your agent, then invoke /rc-apply feat-101-batch-inference
+You: /new
+You: /rc-apply feat-101-batch-inference
 AI:  Executes tasks.md slice by slice with L1 Red-Green-Refactor TDD, tags tests with
      `# Covers: INF-A1a`, logs side discoveries via `rc finding` (no scope creep),
      runs L1/L2 verification + `rc lint --change feat-101-batch-inference`.
@@ -105,10 +103,10 @@ AI:  1. Profiles the bottleneck and records Round-0 baseline metrics in results.
      3. Runs anti-cheating audit and writes:
         specs/research/2026-12-21-batcher-latency/{config.md,results.tsv,report.md}
 
-You: (terminal) rc new perf 118 batcher-latency --domain inference
-You: /rc-plan Promote the winning config from specs/research/2026-12-21-batcher-latency/report.md.
-AI:  Turns the validated finding into formal Spec IDs, Migration/rollback notes, and tasks.md
-     -> continues through /rc-gate -> /rc-apply -> /rc-review -> /rc-pr -> /rc-archive.
+You: /rc-plan Promote the winning config from specs/research/2026-12-21-batcher-latency/report.md (perf 118, domain: inference).
+AI:  Scaffolds specs/changes/perf-118-batcher-latency/ via `rc new` and turns the validated finding into
+     formal Spec IDs, Migration/rollback notes, and tasks.md
+     -> continues through /rc-gate -> /new -> /rc-apply -> /rc-review -> /rc-pr -> /rc-archive.
 ```
 
 <details>
@@ -118,8 +116,8 @@ AI:  Turns the validated finding into formal Spec IDs, Migration/rollback notes,
 You: /rc-debug Quota deductions go negative under concurrent requests.
 AI:  Forms falsifiable hypotheses, narrows to the first divergence in src/quota.mjs.
 
-You: (terminal) rc new bug 204 quota-race --domain quota
-You: /rc-plan && /rc-gate   # Skip rc-gate only if it qualifies for Fast-Track below
+You: /rc-plan && /rc-gate   # Auto-scaffolds bug-204-quota-race; skip rc-gate only if it qualifies for Fast-Track below
+You: /new
 You: /rc-apply bug-204-quota-race
 AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before editing code.
      Fixes root cause -> verifies L1/L2 + `rc lint` -> /rc-review -> /rc-pr -> /rc-archive.

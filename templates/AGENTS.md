@@ -22,7 +22,7 @@ This repository uses **`rc-flow`** (`specs/` + `.agents/skills/`):
    - **L3** (hardware / manual): List explicitly for operator sign-off.
 4. **Migration & Compatibility**: Every `specs/changes/*/design.md` MUST fill `## Migration & Compatibility` (replace `TBD` with real steps or explicit `None`).
 5. **Deterministic Gate**: Run `rc lint` before opening any PR or archiving a change.
-6. **Anti-Scope-Creep**: Log unrelated bugs or tech debt discovered mid-task via `rc finding "<title>"` instead of bundling them into the current change. Triage open findings with `rc finding list --open`, link resolved findings via `rc new ... --finding F-NNN` (auto-archived on `rc archive`), or close manually via `rc finding close <F-ID>`.
+6. **Anti-Scope-Creep**: Log unrelated bugs or tech debt discovered mid-task via `rc finding "<title>"` instead of bundling them into the current change. Triage open findings with `rc finding list --open`, link resolved findings under `Resolves Findings` in `proposal.md` via `/rc-plan` (auto-archived on `rc archive`), or close manually via `rc finding close <F-ID>`.
 7. **Git Safety**: Never force-push, rewrite shared history, `reset --hard`, or deploy without explicit human approval.
 8. **Always-On Engineering Invariants**:
    - **Prove It Works**: Run real checks and inspect actual output; never claim done from memory or "it compiles".

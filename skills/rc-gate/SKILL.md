@@ -43,4 +43,4 @@ Challenge a drafted plan in `specs/changes/<change-id>/` with fresh skepticism b
 - **Restated Intent**: 2 sentences.
 - **Blocking Issues** (must fix in `rc-plan` before apply): bullet list with file & Spec ID citations.
 - **Non-Blocking Risks / Notes**: brief items to watch during `rc-apply`.
-- **Next Step**: If `APPROVE`, instruct the operator to start a fresh context via `rc apply <change-id>` (or `/new` + `rc-apply`).
+- **Next Step**: If `APPROVE`, instruct the operator to run `/new` and invoke **`/rc-apply <change-id>`**.
