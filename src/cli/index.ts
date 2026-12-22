@@ -41,11 +41,24 @@ export function buildProgram(): Command {
       }
       console.log(`  Skills installed (${res.installedSkills.length}): ${res.installedSkills.join(', ')}`);
       for (const link of res.links) {
-        const tag = link.state === 'ok' ? chalk.green('OK') : chalk.yellow(link.state.toUpperCase());
+        const tag =
+          link.state === 'ok'
+            ? chalk.green('OK')
+            : link.state === 'conflict-cycle'
+              ? chalk.red(link.state.toUpperCase())
+              : chalk.yellow(link.state.toUpperCase());
         console.log(`  [${tag}] ${link.harness}: ${link.linkPath} (${link.detail})`);
       }
       for (const warn of res.gitignoreWarnings) {
         console.log(chalk.yellow(`  WARN [${warn.code}] ${warn.message}`));
+      }
+      if (res.links.some((l) => l.state === 'conflict-cycle')) {
+        console.log(
+          chalk.red(
+            'Refused to modify reverse/circular symlinks to prevent data loss. Resolve the [CONFLICT-CYCLE] items above and re-run `rc link`.'
+          )
+        );
+        process.exitCode = 1;
       }
     });
 

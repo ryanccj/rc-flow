@@ -5,10 +5,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildApplyPlan } from '../src/commands/apply.js';
 import { runArchive } from '../src/commands/archive.js';
 import { runInit } from '../src/commands/init.js';
+import { runLink } from '../src/commands/link.js';
 import { runLint } from '../src/commands/lint.js';
 import { runNewChange } from '../src/commands/new.js';
 import { runPr } from '../src/commands/pr.js';
 import { runFinding, runStatus } from '../src/commands/status.js';
+import { runCli } from '../src/cli/index.js';
 
 const tmpDirs: string[] = [];
 
@@ -477,5 +479,114 @@ describe('rc-flow full CLI lifecycle', () => {
     const domainTest = await fs.readFile(path.join(dir, 'specs', 'domains', 'core', 'test.md'), 'utf8');
     expect(domainSpec).not.toContain('CORE-A1');
     expect(domainTest).not.toContain('CORE-A1a');
+  });
+
+  it('protects real files and custom skills from data loss across rc init, rc init --force, and rc link when reverse symlinks exist', async () => {
+    // 1. Reverse instruction symlink AGENTS.md -> CLAUDE.md
+    const dir = await makeTempRepo();
+    const claudePath = path.join(dir, 'CLAUDE.md');
+    const agentsPath = path.join(dir, 'AGENTS.md');
+    await fs.writeFile(claudePath, '# Original CLAUDE.md\n', 'utf8');
+    await fs.symlink('CLAUDE.md', agentsPath, 'file');
+
+    const initNoForce = await runInit({ rootDir: dir, skills: 'core', force: false });
+    expect(initNoForce.links.find((l) => l.linkPath === 'CLAUDE.md')?.state).toBe('conflict-cycle');
+    expect(await fs.readFile(claudePath, 'utf8')).toBe('# Original CLAUDE.md\n');
+
+    const initForce = await runInit({ rootDir: dir, skills: 'core', force: true });
+    expect(initForce.links.find((l) => l.linkPath === 'CLAUDE.md')?.state).toBe('conflict-cycle');
+    expect(initForce.createdFiles).not.toContain('AGENTS.md');
+    expect(await fs.readFile(claudePath, 'utf8')).toBe('# Original CLAUDE.md\n');
+
+    const linkCheck = await runLink({ rootDir: dir, check: true });
+    expect(linkCheck.ok).toBe(false);
+    expect(linkCheck.statuses.find((s) => s.linkPath === 'CLAUDE.md')?.state).toBe('conflict-cycle');
+
+    const linkForce = await runLink({ rootDir: dir, force: true });
+    expect(linkForce.ok).toBe(false);
+    expect(linkForce.statuses.find((s) => s.linkPath === 'CLAUDE.md')?.state).toBe('conflict-cycle');
+    expect(await fs.readFile(claudePath, 'utf8')).toBe('# Original CLAUDE.md\n');
+
+    // Verify CLI sets non-zero exitCode on rc init when conflict-cycle is encountered
+    const prevExitCode = process.exitCode;
+    const origLog = console.log;
+    console.log = () => {};
+    try {
+      process.exitCode = undefined;
+      await runCli(['node', 'rc', 'init', '-d', dir, '--skills', 'core', '--force']);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      console.log = origLog;
+      process.exitCode = prevExitCode;
+    }
+
+    // 2. Reverse skills directory .agents/skills -> ../.claude/skills
+    const skillsDirRepo = await makeTempRepo();
+    await fs.mkdir(path.join(skillsDirRepo, '.claude', 'skills', 'user-skill'), { recursive: true });
+    await fs.writeFile(
+      path.join(skillsDirRepo, '.claude', 'skills', 'user-skill', 'SKILL.md'),
+      '# User Custom Skill\n',
+      'utf8'
+    );
+    await fs.mkdir(path.join(skillsDirRepo, '.agents'), { recursive: true });
+    await fs.symlink(
+      path.join('..', '.claude', 'skills'),
+      path.join(skillsDirRepo, '.agents', 'skills'),
+      'dir'
+    );
+
+    const revSkillsInit = await runInit({ rootDir: skillsDirRepo, skills: 'core', force: true });
+    expect(
+      revSkillsInit.links.some(
+        (l) => l.linkPath === path.join('.claude', 'skills') && l.state === 'conflict-cycle'
+      )
+    ).toBe(true);
+    // Must not overwrite or copy rc-flow skills through the reverse symlink into .claude/skills/
+    expect(revSkillsInit.installedSkills).toEqual([]);
+    expect(
+      await fs.readFile(path.join(skillsDirRepo, '.claude', 'skills', 'user-skill', 'SKILL.md'), 'utf8')
+    ).toBe('# User Custom Skill\n');
+    await expect(
+      fs.lstat(path.join(skillsDirRepo, '.claude', 'skills', 'rc-plan'))
+    ).rejects.toThrow();
+  });
+
+  it('never follows dangling symlinks during rc init and unlinks non-reverse symlinks before copying with --force', async () => {
+    const dir = await makeTempRepo();
+    await fs.mkdir(path.join(dir, 'specs'), { recursive: true });
+    await fs.mkdir(path.join(dir, '.agents', 'skills', 'rc-plan'), { recursive: true });
+
+    const missingAgents = path.join(dir, 'MISSING_AGENTS.md');
+    const missingReadme = path.join(dir, 'MISSING_README.md');
+    const missingSkill = path.join(dir, 'MISSING_SKILL.md');
+
+    await fs.symlink('MISSING_AGENTS.md', path.join(dir, 'AGENTS.md'), 'file');
+    await fs.symlink(path.join('..', 'MISSING_README.md'), path.join(dir, 'specs', 'README.md'), 'file');
+    await fs.symlink(
+      path.join('..', '..', '..', 'MISSING_SKILL.md'),
+      path.join(dir, '.agents', 'skills', 'rc-plan', 'SKILL.md'),
+      'file'
+    );
+
+    // Without --force: dangling symlinks must NOT be followed
+    await runInit({ rootDir: dir, skills: 'core', force: false });
+    await expect(fs.lstat(missingAgents)).rejects.toThrow();
+    await expect(fs.lstat(missingReadme)).rejects.toThrow();
+    await expect(fs.lstat(missingSkill)).rejects.toThrow();
+    expect((await fs.lstat(path.join(dir, 'AGENTS.md'))).isSymbolicLink()).toBe(true);
+
+    // With --force: non-reverse dangling symlinks are unlinked first and replaced with real files, never creating targets
+    const forced = await runInit({ rootDir: dir, skills: 'core', force: true });
+    expect(forced.links.every((l) => l.state === 'ok')).toBe(true);
+    await expect(fs.lstat(missingAgents)).rejects.toThrow();
+    await expect(fs.lstat(missingReadme)).rejects.toThrow();
+    await expect(fs.lstat(missingSkill)).rejects.toThrow();
+
+    expect((await fs.lstat(path.join(dir, 'AGENTS.md'))).isFile()).toBe(true);
+    expect((await fs.lstat(path.join(dir, 'AGENTS.md'))).isSymbolicLink()).toBe(false);
+    expect((await fs.lstat(path.join(dir, 'specs', 'README.md'))).isFile()).toBe(true);
+    expect((await fs.lstat(path.join(dir, '.agents', 'skills', 'rc-plan', 'SKILL.md'))).isFile()).toBe(
+      true
+    );
   });
 });

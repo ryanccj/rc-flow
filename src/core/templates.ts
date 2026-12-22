@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pathExists } from './spec-parser.js';
+import { lstatSafe } from './symlink-safety.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,13 +24,51 @@ export async function getPackageRoot(): Promise<string> {
   return path.resolve(__dirname, '..', '..');
 }
 
+/**
+ * Symlink-safe single-file copy:
+ * - Uses `lstat` so dangling symlinks are detected and never followed.
+ * - When `overwrite` is false, any existing entry (regular file, directory, or symlink) is preserved.
+ * - When `overwrite` is true, symlinks are unlinked before copying so the symlink target is never modified.
+ */
+export async function copyFileSafe(
+  src: string,
+  dest: string,
+  options: { overwrite?: boolean } = {}
+): Promise<boolean> {
+  const destStat = await lstatSafe(dest);
+  if (destStat) {
+    if (!options.overwrite) return false;
+    if (destStat.isSymbolicLink()) {
+      await fs.unlink(dest);
+    } else if (destStat.isDirectory()) {
+      await fs.rm(dest, { recursive: true, force: true });
+    }
+  }
+  await fs.copyFile(src, dest);
+  return true;
+}
+
 export async function copyDirRecursive(
   src: string,
   dest: string,
   options: { overwrite?: boolean } = {}
 ): Promise<string[]> {
   const copied: string[] = [];
-  await fs.mkdir(dest, { recursive: true });
+  const destStat = await lstatSafe(dest);
+  if (destStat) {
+    if (destStat.isSymbolicLink()) {
+      if (!options.overwrite) return copied;
+      await fs.unlink(dest);
+      await fs.mkdir(dest, { recursive: true });
+    } else if (!destStat.isDirectory()) {
+      if (!options.overwrite) return copied;
+      await fs.rm(dest, { recursive: true, force: true });
+      await fs.mkdir(dest, { recursive: true });
+    }
+  } else {
+    await fs.mkdir(dest, { recursive: true });
+  }
+
   const entries = await fs.readdir(src, { withFileTypes: true });
 
   for (const entry of entries) {
@@ -38,9 +77,9 @@ export async function copyDirRecursive(
     if (entry.isDirectory()) {
       copied.push(...(await copyDirRecursive(srcPath, destPath, options)));
     } else if (entry.isFile()) {
-      if (!options.overwrite && (await pathExists(destPath))) continue;
-      await fs.copyFile(srcPath, destPath);
-      copied.push(destPath);
+      if (await copyFileSafe(srcPath, destPath, options)) {
+        copied.push(destPath);
+      }
     }
   }
 
