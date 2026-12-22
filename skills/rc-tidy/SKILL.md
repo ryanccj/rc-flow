@@ -12,7 +12,7 @@ Prevent long-term specification fragmentation without forcing premature upfront 
 ## When to Invoke
 - `rc status` or `rc lint` warns that `specs/domains/` exceeds `20` domains.
 - Multiple domains have overlapping responsibilities, near-duplicate capability codes, or tiny 1-requirement folders.
-- Periodically (e.g., end of a milestone or quarter) to audit `specs/findings/` and stale `specs/changes/`.
+- Periodically (e.g., end of a milestone or quarter) to audit `specs/findings/`, stale `specs/changes/`, and repo-local verification skills listed in `AGENTS.md`.
 
 ## Invariants
 - **Never break existing `# Covers: <ID>` references** without migrating them in the same atomic commit and proving `rc lint --strict` passes.
@@ -22,12 +22,13 @@ Prevent long-term specification fragmentation without forcing premature upfront 
 ## Workflow
 
 1. **Audit Current Topology**
-   - Run `rc status` and `rc lint`.
-   - Inspect `specs/README.md`, every folder under `specs/domains/`, and open `specs/findings/`.
+   - Run `rc status`, `rc lint`, and `rc finding list --open`.
+   - Inspect `specs/README.md`, every folder under `specs/domains/`, open `specs/findings/`, and repo-local verification skills listed in `AGENTS.md` (`## L2/L3 Verification Overlays`).
    - Identify:
      - Fragmented micro-domains that belong inside a cohesive parent domain (target: **10–20 domains total**).
      - Unmerged or stale `specs/changes/` folders.
-     - Open `specs/findings/` items that have recurred twice and should become structural lint rules or scheduled changes.
+     - Open `specs/findings/` items to close via `rc finding close <F-ID> --status <resolved|wontfix|superseded>`, or recurring findings (2+ occurrences) to promote into scheduled changes (`rc new ... --finding F-NNN`) or structural lint rules.
+     - Drifted repo-local verification skills whose namespaces, endpoints, or commands no longer match live infrastructure (delegate updates to **`rc-verify`**).
 
 2. **Propose Consolidation Plan**
    - Output a concise table: `Current Domain(s)` → `Target Domain & Code` → `Spec IDs Affected` → `Test Files Impacted`.

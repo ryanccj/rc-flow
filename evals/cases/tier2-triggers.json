@@ -44,7 +44,7 @@
       ],
       "negative": [
         "run Core Web Vitals performance audit in browser",
-        "write a repo-local k8s-verify overlay skill"
+        "write a repo-local k8s-verify verification skill"
       ]
     },
     {
@@ -114,10 +114,10 @@
       ]
     },
     {
-      "skill": "rc-web-audit",
+      "skill": "rc-frontend",
       "positive": [
-        "frontend audit covering Core Web Vitals performance, WCAG 2.2 AA accessibility, and Chrome DevTools verification",
-        "audit UI page for accessibility violations and browser console errors"
+        "frontend UI L2 browser verification with agent-browser, Core Web Vitals performance audit, and WCAG 2.2 AA accessibility checks",
+        "run agent-browser frontend audit on user-facing web UI page for accessibility and console errors"
       ],
       "negative": [
         "merge delta specs into specs/domains",
@@ -125,10 +125,10 @@
       ]
     },
     {
-      "skill": "rc-overlay-guide",
+      "skill": "rc-verify",
       "positive": [
-        "blueprint for authoring repo-local L2 L3 domain verification skills like k8s-verify or inference-smoke-test",
-        "keep company proprietary verification details out of rc-flow"
+        "blueprint for authoring and maintaining repo-local L2 L3 domain verification skills like k8s-verify or inference-smoke-test",
+        "create repo-local verification skill inside target repository without leaking proprietary infrastructure details"
       ],
       "negative": [
         "run systematic root-cause debugging on a crash",

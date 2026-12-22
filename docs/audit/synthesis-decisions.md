@@ -24,13 +24,13 @@ Every major reference repository excels in one dimension and leaves a clear blin
 
 ### Deterministic CLI (`rc` / `rc-flow` — TypeScript, Zero Token Cost)
 Owns everything that **must never rely on LLM memory**:
-- `rc init` / `rc link` — Project scaffolding and safe per-skill cross-harness symlinks (`AGENTS.md`, `CLAUDE.md`, `.claude/skills/<name>`, `.github/copilot-instructions.md`, `.agents/skills`) plus `.gitignore` hygiene checks.
-- `rc new <type> <id> <slug>` — Issue-aligned change scaffolding with `Migration & Compatibility` and L1/L2/L3 task templates.
-- `rc lint` — Structural ratchet validating capability codes, Spec IDs, `REMOVED` tombstones, multi-language `# Covers: <ID>` test annotations, uncovered L1 requirements, Migration sections, and skill frontmatter.
+- `rc init` / `rc link` — Project scaffolding and safe per-skill cross-harness symlinks (`AGENTS.md`, `CLAUDE.md`, `.claude/skills/<name>`, `.github/copilot-instructions.md`, `.agents/skills`), safe stale managed symlink cleanup on rename/removal, plus `.gitignore` hygiene checks.
+- `rc new <type> <id> <slug>` — Issue-aligned change scaffolding with `Migration & Compatibility`, optional `--finding F-NNN` linkage (`- **Resolves Findings**:`), and L1/L2/L3 task templates.
+- `rc lint` — Structural ratchet validating capability codes, Spec IDs, `REMOVED` tombstones, multi-language `# Covers: <ID>` test annotations, uncovered L1 requirements, finding reference warnings, Migration sections, and skill frontmatter.
 - `rc apply <change-id>` — Fresh-context launcher (solving auto-`/new` across Claude Code, Codex, Copilot CLI, and Antigravity).
 - `rc pr <change-id>` — Pre-PR lint + L1/L2/L3 & Migration check + Conventional Commit & PR/MR draft generator.
-- `rc archive <change-id>` — Deterministic `delta/` merge (`spec.md` + `test.md`) into `specs/domains/` and move to `specs/archive/`.
-- `rc finding` / `rc status` — Numbered discovery capture and workspace dashboard (including domain sprawl warnings).
+- `rc archive <change-id>` — Deterministic `delta/` merge (`spec.md` + `test.md`) into `specs/domains/`, automatic resolution/archival of declared `specs/findings/` items to `specs/findings/archive/`, and move to `specs/archive/`.
+- `rc finding` (`create` / `list` / `close`) & `rc status` — Monotonic numbered discovery lifecycle (`specs/findings/` + `specs/findings/archive/`) and workspace dashboard (open/closed findings + domain sprawl warnings).
 
 ### 8 Primary Workflow Skills (100% English)
 1. `rc-explore` — Read-only discovery + 1-question-at-a-time ideation (zero worktree lock).
@@ -43,10 +43,10 @@ Owns everything that **must never rely on LLM memory**:
 8. `rc-archive` — Final verification, deterministic delta merge, post-archive lint, and domain-sprawl check.
 
 ### 5 Supporting Skills (100% English)
-1. `rc-debug` — Systematic hypothesis-falsification root-cause debugging (K8s/distributed-friendly).
-2. `rc-tidy` — Progressive domain consolidation (10–20 domains) preserving `# Covers:` integrity.
-3. `rc-web-audit` — Optional frontend WebPerf, WCAG 2.2 AA accessibility, and DevTools verification.
-4. `rc-overlay-guide` — Blueprint for authoring IP-free, repo-local L2/L3 verification skills (e.g., `k8s-verify`, `inference-smoke-test`).
+1. `rc-debug` — Systematic hypothesis-falsification root-cause debugging with a Phase 2 Fast-Track scope gate (escalating non-Fast-Track fixes to `rc new bug` → `rc-plan`).
+2. `rc-tidy` — Progressive domain consolidation (10–20 domains), `specs/findings/` triage (`rc finding list`/`close`), and periodic drift-checking of repo-local verification skills (delegating updates to `rc-verify`).
+3. `rc-frontend` — Frontend UI L2 browser verification (`agent-browser` preferred with Playwright/DevTools fallback and fail-closed L3 reporting), Core Web Vitals performance audit, and WCAG 2.2 AA accessibility checks.
+4. `rc-verify` — Blueprint and bundled templates (`skills/rc-verify/templates/`) for authoring and maintaining IP-free, repo-local L2/L3 verification skills (e.g., `k8s-verify`, `inference-smoke-test`).
 5. `rc-eval` — *(Maintainer-only; excluded from target-project `rc init`)* Continuous 3-tier evaluation, **frontier-model drift detection** (both regressions & newly prunable scaffolding), external skill A/B benchmarking, and human-gated skill optimization.
 
 ---

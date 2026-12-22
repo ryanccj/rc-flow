@@ -88,6 +88,7 @@ AI:  Runs `rc pr feat-101-batch-inference --write`, checks git status & CI readi
 # After merge:
 You: /rc-archive feat-101-batch-inference
 AI:  Previews (`--dry-run`), merges delta spec.md & test.md into specs/domains/,
+     auto-archives any open findings listed under `Resolves Findings`,
      moves change to specs/archive/, and re-runs `rc lint`.
 ```
 
@@ -135,13 +136,15 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | :--- | :--- |
 | `rc init [--skills all\|core]` | Scaffold `specs/`, `AGENTS.md`, `.agents/skills/`, and symlinks |
 | `rc link [--check] [--force]` | Verify or repair per-skill cross-harness symlinks |
-| `rc new <type> <id> <slug> --domain <name>` | Create change folder (`feat`, `bug`, `refactor`, `chore`, `perf`, `test`, `research`) |
-| `rc status` | Show active changes, domain counts, and sprawl warnings |
-| `rc lint [--change <id>] [--strict]` | Deterministic check for Spec IDs, `# Covers:`, and `Migration & Compatibility` |
+| `rc new <type> <id> <slug> --domain <name> [--finding F-NNN]` | Create change folder (`feat`, `bug`, `refactor`, `chore`, `perf`, `test`, `research`) and optionally link open findings |
+| `rc status` | Show active changes, domain counts, open/closed findings, and sprawl warnings |
+| `rc lint [--change <id>] [--strict]` | Deterministic check for Spec IDs, `# Covers:`, finding links, and `Migration & Compatibility` |
 | `rc apply <change-id> --tool <harness> [--model <m>]` | Launch a fresh-context apply session (`agy`, `claude`, `codex`, `copilot`) |
 | `rc finding "<title>" [--issue <id>] [--change <id>]` | Log out-of-scope discoveries to `specs/findings/` |
+| `rc finding list [--open\|--closed\|--all] [--json]` | List open or closed/archived findings in `specs/findings/` |
+| `rc finding close <F-ID> [--status <resolved\|wontfix\|superseded>]` | Close and archive a finding to `specs/findings/archive/` |
 | `rc pr <change-id> --write` | Pre-PR check + generate `pr-draft.md` |
-| `rc archive <change-id> [--dry-run]` | Merge delta into `specs/domains/`, archive, and re-lint |
+| `rc archive <change-id> [--dry-run]` | Merge delta into `specs/domains/`, auto-archive resolved findings, archive change, and re-lint |
 
 </details>
 
@@ -156,7 +159,7 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | **Codex** | `AGENTS.md` (native) | `.agents/skills/` (native) | `rc apply --tool codex` + sequential role protocol |
 | **Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + sequential role protocol |
 
-> `rc link` creates **per-skill symlinks** rather than replacing `.claude/` or `.claude/skills/`, preserving local settings (`settings.local.json`), hooks, and custom skills.
+> `rc link` creates **per-skill symlinks** rather than replacing `.claude/` or `.claude/skills/`, preserving local settings (`settings.local.json`), hooks, and custom skills. When skills are renamed or removed, `rc link` safely cleans up stale `.claude/skills/*` symlinks pointing to deleted `.agents/skills/*` directories without touching custom skills, real directories, or external symlinks.
 
 ---
 
@@ -178,10 +181,10 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 
 | Skill | Purpose |
 | :--- | :--- |
-| [`rc-debug`](./skills/rc-debug/SKILL.md) | Standalone bug/crash debugging: reproduce, test hypotheses, lock failing test, fix root cause (usable without a change) |
-| [`rc-tidy`](./skills/rc-tidy/SKILL.md) | Domain consolidation (10–20 domains) preserving `# Covers:` links |
-| [`rc-web-audit`](./skills/rc-web-audit/SKILL.md) | Frontend WebPerf, WCAG 2.2 AA & browser L2 audit |
-| [`rc-overlay-guide`](./skills/rc-overlay-guide/SKILL.md) | Blueprint for repo-local L2/L3 overlay skills (e.g., `k8s-verify`) |
+| [`rc-debug`](./skills/rc-debug/SKILL.md) | Standalone bug/crash debugging: reproduce, test hypotheses, scope-gate Fast-Track vs. `rc-plan`, lock failing test & fix root cause |
+| [`rc-tidy`](./skills/rc-tidy/SKILL.md) | Domain consolidation (10–20 domains), `specs/findings/` triage, and repo-local verification skill drift checks |
+| [`rc-frontend`](./skills/rc-frontend/SKILL.md) | Frontend UI L2 browser verification (`agent-browser` / Playwright / DevTools), Core Web Vitals & WCAG 2.2 AA audit |
+| [`rc-verify`](./skills/rc-verify/SKILL.md) | Blueprint & bundled templates for authoring/maintaining repo-local L2/L3 verification skills (e.g., `k8s-verify`) |
 | [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only)* 3-tier evals, drift detection & human-gated tuning |
 
 ---
@@ -193,7 +196,7 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 ├── AGENTS.md                                        # Single source of truth
 ├── CLAUDE.md -> AGENTS.md
 ├── .github/copilot-instructions.md -> ../AGENTS.md
-├── .agents/skills/                                  # rc-flow skills + repo-local overlays
+├── .agents/skills/                                  # rc-flow skills + repo-local verification skills
 ├── .claude/skills/<name> -> ../../.agents/skills/<name>
 └── specs/
     ├── README.md                                    # Domain registry (≤4 uppercase chars: SYS, INF, K8S)
@@ -202,6 +205,7 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
     ├── changes/<type>-<id>-<slug>/                  # proposal.md, design.md, tasks.md, delta/
     ├── research/                                    # `rc-research` config.md, results.tsv & report.md
     ├── findings/                                    # Out-of-scope discoveries (F-001-*.md)
+    │   └── archive/                                 # Closed/resolved findings (auto-archived by `rc archive`)
     └── archive/                                     # Historical record (YYYY-MM-DD-<change-id>)
 ```
 

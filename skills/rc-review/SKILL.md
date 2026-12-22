@@ -28,6 +28,7 @@ Stress-test an implemented change before opening a PR. Every reported defect mus
   - Swallowed exceptions, silent fallbacks, or tests that mock away real failures
   - Input validation / auth / secret-handling issues at system boundaries
 - Verify every candidate finding by running a command or test. Discard unproven hypotheses.
+- Check repo-local verification skills listed in `AGENTS.md` (`## L2/L3 Verification Overlays`) and, when UI files changed, verify reported **`rc-frontend`** L2 evidence first (only re-run if evidence is missing or high-risk UI changed).
 
 ### Phase 2: Unslop & Simplify (Clarity Pass)
 After correctness is solid, remove AI slop without changing behavior:

@@ -88,7 +88,7 @@ AI:  執行 `rc pr feat-101-batch-inference --write`，檢查 git status 與 CI 
 # 合併主線後：
 You: /rc-archive feat-101-batch-inference
 AI:  先以 `--dry-run` 預覽，再將 delta spec.md 與 test.md 合併回 specs/domains/、
-     移入 specs/archive/，並重跑 `rc lint`。
+     自動關閉並歸檔 `Resolves Findings` 宣告的 finding、移入 specs/archive/，並重跑 `rc lint`。
 ```
 
 ### 2. 參數／效能尋優流程（`rc-research`）
@@ -135,13 +135,15 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | :--- | :--- |
 | `rc init [--skills all\|core]` | 建立 `specs/`、`AGENTS.md`、`.agents/skills/` 與跨工具軟連結 |
 | `rc link [--check] [--force]` | 檢查或修復逐技能跨工具軟連結 |
-| `rc new <type> <id> <slug> --domain <name>` | 建立新變更（`feat`、`bug`、`refactor`、`chore`、`perf`、`test`、`research`） |
-| `rc status` | 檢視進行中變更、領域數量與膨脹警告 |
-| `rc lint [--change <id>] [--strict]` | 確定性檢查 Spec ID、`# Covers:` 與 `Migration & Compatibility` |
+| `rc new <type> <id> <slug> --domain <name> [--finding F-NNN]` | 建立新變更（`feat`、`bug`、`refactor`、`chore`、`perf`、`test`、`research`）並可連結未結案的 finding |
+| `rc status` | 檢視進行中變更、領域數量、未結案／已歸檔 findings 與膨脹警告 |
+| `rc lint [--change <id>] [--strict]` | 確定性檢查 Spec ID、`# Covers:`、finding 參照與 `Migration & Compatibility` |
 | `rc apply <change-id> --tool <harness> [--model <m>]` | 以乾淨 Context 啟動實作會話（`agy`、`claude`、`codex`、`copilot`） |
 | `rc finding "<title>" [--issue <id>] [--change <id>]` | 將範圍外新發現記錄至 `specs/findings/` |
+| `rc finding list [--open\|--closed\|--all] [--json]` | 列出 `specs/findings/` 中未結案或已歸檔的 findings |
+| `rc finding close <F-ID> [--status <resolved\|wontfix\|superseded>]` | 關閉指定 finding 並移至 `specs/findings/archive/` |
 | `rc pr <change-id> --write` | 合併前檢查並產生 `pr-draft.md` |
-| `rc archive <change-id> [--dry-run]` | 合併 delta 回 `specs/domains/`、歸檔並重跑 `rc lint` |
+| `rc archive <change-id> [--dry-run]` | 合併 delta 回 `specs/domains/`、自動歸檔已解決 findings、歸檔變更並重跑 `rc lint` |
 
 </details>
 
@@ -156,7 +158,7 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | **Codex** | `AGENTS.md`（原生） | `.agents/skills/`（原生） | `rc apply --tool codex` + 分階段角色協議 |
 | **Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + 分階段角色協議 |
 
-> `rc link` 採**逐技能軟連結**，不會整目錄取代或刪除 `.claude/` 或 `.claude/skills/`，確保 `settings.local.json`、Hook 與既有自訂技能不受影響。
+> `rc link` 採**逐技能軟連結**，不會整目錄取代或刪除 `.claude/` 或 `.claude/skills/`，確保 `settings.local.json`、Hook 與既有自訂技能不受影響。當技能改名或移除時，`rc link` 會安全清理指向已刪除 `.agents/skills/*` 的過期 `.claude/skills/*` 軟連結，絕不動到自訂技能、真實目錄或外部軟連結。
 
 ---
 
@@ -178,10 +180,10 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 
 | 技能 | 職責 |
 | :--- | :--- |
-| [`rc-debug`](./skills/rc-debug/SKILL.md) | 獨立除錯工具：先重現抓證據、逐一排除假設、補失敗重現測試並修復根因（適合報錯、測試失敗或 K8s 異常，不開 change 也能用） |
-| [`rc-tidy`](./skills/rc-tidy/SKILL.md) | 定期領域整併（10–20 領域），確保 `# Covers:` 零斷鏈 |
-| [`rc-web-audit`](./skills/rc-web-audit/SKILL.md) | 前端效能、WCAG 2.2 AA 與真實瀏覽器 L2 稽核 |
-| [`rc-overlay-guide`](./skills/rc-overlay-guide/SKILL.md) | 編寫專案專屬 L2/L3 驗證外掛（如 `k8s-verify`）的指南 |
+| [`rc-debug`](./skills/rc-debug/SKILL.md) | 獨立除錯工具：先重現抓證據、逐一排除假設、透過 Fast-Track 範圍閘門決定直接修復或交棒 `rc-plan`，再補失敗重現測試與根因修復 |
+| [`rc-tidy`](./skills/rc-tidy/SKILL.md) | 定期領域整併（10–20 領域）、`specs/findings/` 盤點清整，以及專案驗證技能漂移檢查 |
+| [`rc-frontend`](./skills/rc-frontend/SKILL.md) | 前端 UI 瀏覽器 L2 驗證（`agent-browser` / Playwright / DevTools）、Core Web Vitals 與 WCAG 2.2 AA 稽核 |
+| [`rc-verify`](./skills/rc-verify/SKILL.md) | 編寫與維護專案專屬 L2/L3 驗證技能（如 `k8s-verify`）的指南與內建範本 |
 | [`rc-eval`](./skills/rc-eval/SKILL.md) | *（僅維護 `rc-flow` 使用）* 三層評估、模型飄移偵測與人工核准優化 |
 
 ---
@@ -193,7 +195,7 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 ├── AGENTS.md                                        # 跨工具唯一規則真相來源
 ├── CLAUDE.md -> AGENTS.md
 ├── .github/copilot-instructions.md -> ../AGENTS.md
-├── .agents/skills/                                  # rc-flow 技能 + 專案專屬外掛
+├── .agents/skills/                                  # rc-flow 技能 + 專案專屬驗證技能
 ├── .claude/skills/<name> -> ../../.agents/skills/<name>
 └── specs/
     ├── README.md                                    # Domain 代號總表（最多 4 碼大寫：SYS, INF, K8S）
@@ -202,6 +204,7 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
     ├── changes/<type>-<id>-<slug>/                  # proposal.md、design.md、tasks.md、delta/
     ├── research/                                    # `rc-research` config.md、results.tsv 與 report.md
     ├── findings/                                    # 範圍外新發現（F-001-*.md）
+    │   └── archive/                                 # 已結案／已解決 findings（`rc archive` 自動歸檔）
     └── archive/                                     # 已歸檔紀錄（YYYY-MM-DD-<change-id>）
 ```
 
