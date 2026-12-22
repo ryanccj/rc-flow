@@ -97,6 +97,72 @@ async function inspectClaudeSkillsParent(rootDir: string): Promise<LinkStatus | 
   return undefined;
 }
 
+interface StaleManagedSkillLink {
+  entryName: string;
+  targetSkillName: string;
+  linkPath: string;
+  absLink: string;
+  currentTarget: string;
+}
+
+async function findStaleManagedClaudeSkillLinks(
+  rootDir: string,
+  managedLinkPaths: Set<string>
+): Promise<StaleManagedSkillLink[]> {
+  const claudeSkillsAbs = path.resolve(rootDir, '.claude', 'skills');
+  const agentsSkillsAbs = path.resolve(rootDir, '.agents', 'skills');
+
+  try {
+    const parentStat = await fs.lstat(claudeSkillsAbs);
+    if (!parentStat.isDirectory() || parentStat.isSymbolicLink()) {
+      return [];
+    }
+  } catch {
+    return [];
+  }
+
+  const entries = (await fs.readdir(claudeSkillsAbs, { withFileTypes: true })).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+  const stale: StaleManagedSkillLink[] = [];
+
+  for (const entry of entries) {
+    if (!entry.isSymbolicLink()) continue;
+
+    const linkPath = path.join('.claude', 'skills', entry.name);
+    if (managedLinkPaths.has(linkPath)) continue;
+
+    const absLink = path.join(claudeSkillsAbs, entry.name);
+    let currentTarget: string;
+    try {
+      currentTarget = await fs.readlink(absLink);
+    } catch {
+      continue;
+    }
+
+    const resolvedTarget = path.resolve(claudeSkillsAbs, currentTarget);
+    const relFromAgentsSkills = path.relative(agentsSkillsAbs, resolvedTarget);
+    const isManagedTarget =
+      relFromAgentsSkills.length > 0 &&
+      !relFromAgentsSkills.startsWith('..') &&
+      !path.isAbsolute(relFromAgentsSkills) &&
+      !relFromAgentsSkills.includes(path.sep);
+
+    if (!isManagedTarget) continue;
+    if (await pathExists(resolvedTarget)) continue;
+
+    stale.push({
+      entryName: entry.name,
+      targetSkillName: relFromAgentsSkills,
+      linkPath,
+      absLink,
+      currentTarget
+    });
+  }
+
+  return stale;
+}
+
 export async function checkHarnessLinks(rootDir: string): Promise<LinkStatus[]> {
   const results: LinkStatus[] = [];
   const specs = await getHarnessLinks(rootDir);
@@ -171,6 +237,20 @@ export async function checkHarnessLinks(rootDir: string): Promise<LinkStatus[]> 
     }
   }
 
+  if (!parentIssue) {
+    const managedLinkPaths = new Set(specs.map((s) => s.linkPath));
+    const staleLinks = await findStaleManagedClaudeSkillLinks(rootDir, managedLinkPaths);
+    for (const stale of staleLinks) {
+      results.push({
+        harness: `Claude Code (skill: ${stale.entryName})`,
+        linkPath: stale.linkPath,
+        targetRelative: stale.currentTarget,
+        state: 'broken-target',
+        detail: `Stale symlink to removed .agents/skills/${stale.targetSkillName}; run \`rc link\` to clean up`
+      });
+    }
+  }
+
   return results;
 }
 
@@ -192,12 +272,27 @@ export async function syncHarnessLinks(
   }
 
   const specs = await getHarnessLinks(rootDir);
+  const managedLinkPaths = new Set(specs.map((s) => s.linkPath));
+  const staleByLinkPath = new Map(
+    (await findStaleManagedClaudeSkillLinks(rootDir, managedLinkPaths)).map((s) => [s.linkPath, s])
+  );
   const statuses = await checkHarnessLinks(rootDir);
   const updated: LinkStatus[] = [];
 
   for (const status of statuses) {
     if (status.state === 'ok') {
       updated.push(status);
+      continue;
+    }
+
+    const stale = staleByLinkPath.get(status.linkPath);
+    if (stale) {
+      await fs.unlink(stale.absLink);
+      updated.push({
+        ...status,
+        state: 'ok',
+        detail: `Removed stale symlink (removed .agents/skills/${stale.targetSkillName})`
+      });
       continue;
     }
 

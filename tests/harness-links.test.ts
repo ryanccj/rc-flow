@@ -73,6 +73,89 @@ describe('harness-links', () => {
     expect(skillStat.isSymbolicLink()).toBe(true);
   });
 
+  it('detects and safely cleans stale managed .claude/skills symlinks without touching custom skills or external symlinks', async () => {
+    const dir = await makeTempWorkspace();
+    const externalDir = await fs.mkdtemp(path.join(os.tmpdir(), 'rc-ext-skill-'));
+    tmpDirs.push(externalDir);
+    await fs.writeFile(path.join(externalDir, 'SKILL.md'), '# External Skill\n', 'utf8');
+
+    // Start with a managed skill that will later be renamed/removed
+    const oldSkillDir = path.join(dir, '.agents', 'skills', 'rc-overlay-guide');
+    await fs.mkdir(oldSkillDir, { recursive: true });
+    await fs.writeFile(path.join(oldSkillDir, 'SKILL.md'), '---\nname: rc-overlay-guide\n---\n', 'utf8');
+
+    await syncHarnessLinks(dir);
+
+    // Add custom assets in .claude/ that must NEVER be touched
+    const settingsPath = path.join(dir, '.claude', 'settings.local.json');
+    await fs.writeFile(settingsPath, '{"custom":true}', 'utf8');
+
+    const customSkillDir = path.join(dir, '.claude', 'skills', 'my-custom-skill');
+    await fs.mkdir(customSkillDir, { recursive: true });
+    await fs.writeFile(path.join(customSkillDir, 'SKILL.md'), '# Local Custom\n', 'utf8');
+
+    const customFilePath = path.join(dir, '.claude', 'skills', 'README.md');
+    await fs.writeFile(customFilePath, '# Custom Notes\n', 'utf8');
+
+    const validExtLink = path.join(dir, '.claude', 'skills', 'ext-valid');
+    await fs.symlink(externalDir, validExtLink, 'dir');
+
+    const brokenExtLink = path.join(dir, '.claude', 'skills', 'ext-broken');
+    await fs.symlink(path.join(externalDir, 'does-not-exist'), brokenExtLink, 'dir');
+
+    // Simulate skill rename: remove rc-overlay-guide, add rc-verify
+    await fs.rm(oldSkillDir, { recursive: true, force: true });
+    const newSkillDir = path.join(dir, '.agents', 'skills', 'rc-verify');
+    await fs.mkdir(newSkillDir, { recursive: true });
+    await fs.writeFile(path.join(newSkillDir, 'SKILL.md'), '---\nname: rc-verify\n---\n', 'utf8');
+
+    // checkHarnessLinks must detect the stale managed symlink as broken-target
+    const before = await checkHarnessLinks(dir);
+    const staleReport = before.find(
+      (s) => s.linkPath === path.join('.claude', 'skills', 'rc-overlay-guide')
+    );
+    expect(staleReport?.state).toBe('broken-target');
+    expect(staleReport?.detail).toContain('.agents/skills/rc-overlay-guide');
+    expect(staleReport?.detail).toContain('rc link');
+
+    // Must NOT flag external broken symlink as a managed link issue
+    expect(before.some((s) => s.linkPath === path.join('.claude', 'skills', 'ext-broken'))).toBe(
+      false
+    );
+
+    // syncHarnessLinks must unlink the stale managed symlink and link rc-verify
+    const synced = await syncHarnessLinks(dir);
+    expect(synced.every((s) => s.state === 'ok')).toBe(true);
+    const removedReport = synced.find(
+      (s) => s.linkPath === path.join('.claude', 'skills', 'rc-overlay-guide')
+    );
+    expect(removedReport?.state).toBe('ok');
+    expect(removedReport?.detail.toLowerCase()).toContain('removed stale symlink');
+
+    // Stale symlink is actually gone from disk
+    await expect(
+      fs.lstat(path.join(dir, '.claude', 'skills', 'rc-overlay-guide'))
+    ).rejects.toThrow();
+
+    // New rc-verify symlink exists and is valid
+    const newLinkStat = await fs.lstat(path.join(dir, '.claude', 'skills', 'rc-verify'));
+    expect(newLinkStat.isSymbolicLink()).toBe(true);
+
+    // All custom files, dirs, settings.local.json, and external symlinks survived untouched
+    expect(await fs.readFile(settingsPath, 'utf8')).toBe('{"custom":true}');
+    expect(await fs.readFile(path.join(customSkillDir, 'SKILL.md'), 'utf8')).toBe('# Local Custom\n');
+    expect(await fs.readFile(customFilePath, 'utf8')).toBe('# Custom Notes\n');
+    expect((await fs.lstat(validExtLink)).isSymbolicLink()).toBe(true);
+    expect((await fs.lstat(brokenExtLink)).isSymbolicLink()).toBe(true);
+
+    // Subsequent checkHarnessLinks passes cleanly with no stale entries
+    const after = await checkHarnessLinks(dir);
+    expect(after.every((s) => s.state === 'ok')).toBe(true);
+    expect(
+      after.some((s) => s.linkPath === path.join('.claude', 'skills', 'rc-overlay-guide'))
+    ).toBe(false);
+  });
+
   it('refuses to overwrite an existing regular CLAUDE.md without --force', async () => {
     const dir = await makeTempWorkspace();
     await fs.writeFile(path.join(dir, 'CLAUDE.md'), '# Custom Claude\n', 'utf8');
