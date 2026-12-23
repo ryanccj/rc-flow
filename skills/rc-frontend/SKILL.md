@@ -7,41 +7,29 @@ category: supporting
 
 # rc-frontend — Frontend Browser Verification, WebPerf & Accessibility
 
-Run targeted frontend L2 checks for changes touching user-facing UI, layouts, routing, styles, bundles, or client-side rendering.
+Run targeted L2 browser checks for user-facing UI, layout, routing, style, bundle, or client-rendering changes. Skip pure backend/DB/infra/inference changes.
 
-## When to Invoke & Scope Tiers
+- **`rc-apply` (L2)**: Run directly during implementation to catch runtime, layout, and responsive defects early.
+- **`rc-review`**: Verify reported L2 evidence first; only re-run when evidence is missing or high-risk UI changed.
 
-### Stage Split
-- **`rc-apply` (L2)**: Run directly during implementation to catch UI, runtime, and responsive defects early.
-- **`rc-review`**: Verify reported L2 evidence first instead of re-running from scratch, unless evidence is missing or high-risk UI changed.
-- **Skip**: Pure backend, database, Kubernetes, or AI inference changes with no client-facing surface.
+## Scope Tiers
 
-### Scope Tiers
 - **Lightweight Smoke** *(small UI, style, or component edits)*:
-  1. Open the running application in a real browser and exercise the modified UI path.
-  2. Verify zero console errors, zero uncaught exceptions, and zero failed network requests (`4xx`/`5xx`).
-  3. Capture desktop and mobile viewport snapshots to confirm clean layout and responsive behavior.
-  4. Close the browser session when done.
+  1. Exercise the modified UI path in a real browser across desktop and mobile viewports.
+  2. Verify zero console errors, uncaught exceptions, and failed network requests (`4xx`/`5xx`), then close the session.
 - **Full Audit** *(new pages, layout/routing changes, major components, or pre-release)*:
   - Run **Lightweight Smoke**, plus:
-  - **WebPerf / CWV (`explain-the-number`)**: Capture real LCP, INP, CLS, performance trace/waterfall, and bundle size delta; flag render-blocking assets, request waterfalls, or oversized chunks; require before-and-after numbers for any performance fix.
-  - **WCAG 2.2 AA Accessibility**: Run automated scans (`axe-core` / Lighthouse) **and** verify what automation misses:
-    - Keyboard-only navigation (`Tab` order, `Enter`/`Space` activation, `Escape` dismissal, modal focus traps).
-    - Visible focus indicators and >= 4.5:1 text contrast (>= 3:1 large text and UI components).
-    - Semantic landmarks, `<label>` associations, meaningful alt text, and live-region announcements for async errors/toasts.
+  - **WebPerf / CWV (`explain-the-number`)**: Measure real LCP, INP, CLS, trace/waterfall, and bundle delta; require before/after numbers for any perf fix.
+  - **WCAG 2.2 AA**: Run automated scans (`axe-core` / Lighthouse) **and** check what automation misses (keyboard-only navigation/focus traps, visible focus, contrast, landmarks/labels/live regions).
 
-## Browser Tooling Selection (Task-Based Routing & Fail-Closed)
+## Tool Selection (Task-Based & Fail-Closed)
 
-Pick the tool that fits the verification task instead of forcing one backend:
+Route by task rather than forcing one backend—load each tool's own skill/docs instead of memorizing flags:
 
-- **`agent-browser`** *(default for everyday dev, Lightweight Smoke, UI QA, visual diff, mocks, React)*: When on `PATH` or installed, load `agent-browser skills get core` (add `dogfood` for exploratory QA). Use isolated `--session` with `@eN` `snapshot -i`, `console`, `errors`, `network requests`/`route`, `set viewport`/`device`, `press Tab`, `a11y` (embedded `axe-core`), `vitals`, `diff screenshot --baseline`, and `react renders` (`--enable react-devtools`). Always run `agent-browser close` on exit.
-- **Chrome DevTools for agents** (`chrome-devtools-mcp` / `chrome-devtools` CLI) *(Full Audit & deep diagnostics)*: Use for `performance_start_trace`/`performance_analyze_insight` (CWV root cause + CrUX), CPU/network throttling (`emulate`), heap snapshots (`take_memory_snapshot`/`compare_heapsnapshots`), source-mapped stack traces & `set_logpoints`, `lighthouse_audit` (SEO/Best Practices/a11y), extension debugging, or attaching to an authenticated local Chrome session.
-- **Playwright** *(durable Spec E2E regression & cross-browser)*: Use `npx playwright test` (or `@playwright/cli` / `@playwright/mcp`) for `# Covers:` E2E suites, CI regression tests, and Chromium/Firefox/WebKit checks.
-- **Fallback & Fail-Closed**: If the best-fit tool is unavailable, fall back to another installed real-browser tool and list any unexecuted checks explicitly. If none is available, report `BLOCKED / L3 manual`—**NEVER** claim L2 passed from static reading or unit mocks.
-
-## Complementary Tools
-- **Build bundle analyzers** for exact chunk size deltas; standalone **Lighthouse** / **`axe-core`** CLI only when not covered by Chrome DevTools (`lighthouse_audit`) or `agent-browser` (`a11y`).
+- **`agent-browser`** *(default for everyday dev & Lightweight Smoke)*: Ad-hoc UI flows, visual diffs, network mocks, offline `axe-core`, quick `vitals`, and React re-render checks. Run `agent-browser skills get core` first, isolate with `--session`, and always `close` on exit.
+- **Chrome DevTools for agents** *(Full Audit & deep diagnostics)*: CWV trace insights, CPU/network throttling, heap snapshots, source-mapped logpoints, Lighthouse (SEO/Best Practices/a11y), extension debugging, or attaching to an authenticated local Chrome session.
+- **Playwright** *(durable Spec E2E & cross-browser)*: `# Covers:` CI regression suites and Chromium/Firefox/WebKit checks.
+- **Fallback & Fail-Closed**: If the best-fit tool is unavailable, fall back to another installed real-browser tool and list unexecuted checks. If none is available, report `BLOCKED / L3 manual`—**NEVER** claim L2 passed from static reading or unit mocks.
 
 ## Output
-- Report the browser tool used, scope tier (`Lightweight Smoke` or `Full Audit`), observed console/exception/network/viewport results, measured CWV/bundle/a11y metrics, and concrete file/line remediations.
-- Mark unexecuted manual keyboard/screen-reader checks—or unavailable browser checks—explicitly as **L3**.
+- Report tool used, scope tier, console/network/viewport results, measured CWV/bundle/a11y metrics, and concrete file/line fixes; mark unexecuted checks as **L3**.
