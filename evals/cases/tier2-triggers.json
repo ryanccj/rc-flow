@@ -117,7 +117,8 @@
       "skill": "rc-frontend",
       "positive": [
         "frontend UI L2 browser verification with agent-browser, Core Web Vitals performance audit, and WCAG 2.2 AA accessibility checks",
-        "run agent-browser frontend audit on user-facing web UI page for accessibility and console errors"
+        "run agent-browser frontend audit on user-facing web UI page for accessibility and console errors",
+        "run Chrome DevTools Lighthouse audit, performance trace, and Playwright cross-browser check on a web UI page"
       ],
       "negative": [
         "merge delta specs into specs/domains",

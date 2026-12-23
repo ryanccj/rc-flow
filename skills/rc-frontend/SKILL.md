@@ -1,6 +1,6 @@
 ---
 name: rc-frontend
-description: "Frontend UI L2 browser verification (agent-browser, Playwright, Chrome DevTools), Core Web Vitals performance audit, and WCAG 2.2 AA accessibility checks for user-facing web changes."
+description: "Frontend UI L2 browser verification (agent-browser, Chrome DevTools, Playwright), Core Web Vitals performance audit, and WCAG 2.2 AA accessibility checks for user-facing web changes."
 version: "0.1.0"
 category: supporting
 ---
@@ -30,17 +30,17 @@ Run targeted frontend L2 checks for changes touching user-facing UI, layouts, ro
     - Visible focus indicators and >= 4.5:1 text contrast (>= 3:1 large text and UI components).
     - Semantic landmarks, `<label>` associations, meaningful alt text, and live-region announcements for async errors/toasts.
 
-## Browser Tooling Precedence (Progressive Fallback & Fail-Closed)
+## Browser Tooling Selection (Task-Based Routing & Fail-Closed)
 
-1. **`agent-browser` (Preferred)** — when `agent-browser` is on `PATH` or the `agent-browser` skill is installed:
-   - Load version-matched guidance first via `agent-browser skills get core` (add `agent-browser skills get dogfood` for exploratory UI QA / bug hunts); do not rely on memorized CLI flags.
-   - Use an isolated `--session` with `@eN` accessibility-tree `snapshot -i`, `console`, `errors`, `network requests`, `set viewport`/`set device`, `press Tab`, and `trace` / `screenshot --annotate`.
-   - Always run `agent-browser close` when finished to leave zero orphan browser processes.
-2. **Existing Browser Automation** — fall back to repo-local Playwright, Chrome DevTools MCP, or another installed browser automation tool.
-3. **Fail Closed** — if no real browser tool is available, report browser checks as `BLOCKED / L3 manual`. **NEVER** claim L2 passed from static code reading or unit mocks.
+Pick the tool that fits the verification task instead of forcing one backend:
+
+- **`agent-browser`** *(default for everyday dev, Lightweight Smoke, UI QA, visual diff, mocks, React)*: When on `PATH` or installed, load `agent-browser skills get core` (add `dogfood` for exploratory QA). Use isolated `--session` with `@eN` `snapshot -i`, `console`, `errors`, `network requests`/`route`, `set viewport`/`device`, `press Tab`, `a11y` (embedded `axe-core`), `vitals`, `diff screenshot --baseline`, and `react renders` (`--enable react-devtools`). Always run `agent-browser close` on exit.
+- **Chrome DevTools for agents** (`chrome-devtools-mcp` / `chrome-devtools` CLI) *(Full Audit & deep diagnostics)*: Use for `performance_start_trace`/`performance_analyze_insight` (CWV root cause + CrUX), CPU/network throttling (`emulate`), heap snapshots (`take_memory_snapshot`/`compare_heapsnapshots`), source-mapped stack traces & `set_logpoints`, `lighthouse_audit` (SEO/Best Practices/a11y), extension debugging, or attaching to an authenticated local Chrome session.
+- **Playwright** *(durable Spec E2E regression & cross-browser)*: Use `npx playwright test` (or `@playwright/cli` / `@playwright/mcp`) for `# Covers:` E2E suites, CI regression tests, and Chromium/Firefox/WebKit checks.
+- **Fallback & Fail-Closed**: If the best-fit tool is unavailable, fall back to another installed real-browser tool and list any unexecuted checks explicitly. If none is available, report `BLOCKED / L3 manual`—**NEVER** claim L2 passed from static reading or unit mocks.
 
 ## Complementary Tools
-- **Lighthouse**, **`axe-core`**, and **build bundle analyzers** complement `agent-browser` for standardized Core Web Vitals scores, contrast and WCAG rule scans, and exact bundle size deltas.
+- **Build bundle analyzers** for exact chunk size deltas; standalone **Lighthouse** / **`axe-core`** CLI only when not covered by Chrome DevTools (`lighthouse_audit`) or `agent-browser` (`a11y`).
 
 ## Output
 - Report the browser tool used, scope tier (`Lightweight Smoke` or `Full Audit`), observed console/exception/network/viewport results, measured CWV/bundle/a11y metrics, and concrete file/line remediations.

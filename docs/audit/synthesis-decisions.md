@@ -45,7 +45,7 @@ Owns everything that **must never rely on LLM memory**:
 ### 5 Supporting Skills (100% English)
 1. `rc-debug` — Systematic hypothesis-falsification root-cause debugging with a Phase 2 Fast-Track scope gate (escalating non-Fast-Track fixes to `rc new bug` → `rc-plan`).
 2. `rc-tidy` — Progressive domain consolidation (10–20 domains), `specs/findings/` triage (`rc finding list`/`close`), and periodic drift-checking of repo-local verification skills (delegating updates to `rc-verify`).
-3. `rc-frontend` — Frontend UI L2 browser verification (`agent-browser` preferred with Playwright/DevTools fallback and fail-closed L3 reporting), Core Web Vitals performance audit, and WCAG 2.2 AA accessibility checks.
+3. `rc-frontend` — Frontend UI L2 browser verification (task-based routing across `agent-browser`, Chrome DevTools, and Playwright with fail-closed L3 reporting), Core Web Vitals performance audit, and WCAG 2.2 AA accessibility checks.
 4. `rc-verify` — Blueprint and bundled templates (`skills/rc-verify/templates/`) for authoring and maintaining IP-free, repo-local L2/L3 verification skills (e.g., `k8s-verify`, `inference-smoke-test`).
 5. `rc-eval` — *(Maintainer-only; excluded from target-project `rc init`)* Continuous 3-tier evaluation, **frontier-model drift detection** (both regressions & newly prunable scaffolding), external skill A/B benchmarking, and human-gated skill optimization.
 

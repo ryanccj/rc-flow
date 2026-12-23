@@ -179,7 +179,7 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | :--- | :--- |
 | [`rc-debug`](./skills/rc-debug/SKILL.md) | 獨立除錯工具：先重現抓證據、逐一排除假設、透過 Fast-Track 範圍閘門決定直接修復或交棒 `rc-plan`，再補失敗重現測試與根因修復 |
 | [`rc-tidy`](./skills/rc-tidy/SKILL.md) | 定期領域整併（10–20 領域）、`specs/findings/` 盤點清整，以及專案驗證技能漂移檢查 |
-| [`rc-frontend`](./skills/rc-frontend/SKILL.md) | 前端 UI 瀏覽器 L2 驗證（`agent-browser` / Playwright / DevTools）、Core Web Vitals 與 WCAG 2.2 AA 稽核 |
+| [`rc-frontend`](./skills/rc-frontend/SKILL.md) | 前端 UI 瀏覽器 L2 驗證（`agent-browser` / Chrome DevTools / Playwright）、Core Web Vitals 與 WCAG 2.2 AA 稽核 |
 | [`rc-verify`](./skills/rc-verify/SKILL.md) | 編寫與維護專案專屬 L2/L3 驗證技能（如 `k8s-verify`）的指南與內建範本 |
 | [`rc-eval`](./skills/rc-eval/SKILL.md) | *（僅維護 `rc-flow` 使用）* 三層評估、模型飄移偵測與人工核准優化 |
 

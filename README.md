@@ -181,7 +181,7 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | :--- | :--- |
 | [`rc-debug`](./skills/rc-debug/SKILL.md) | Standalone bug/crash debugging: reproduce, test hypotheses, scope-gate Fast-Track vs. `rc-plan`, lock failing test & fix root cause |
 | [`rc-tidy`](./skills/rc-tidy/SKILL.md) | Domain consolidation (10–20 domains), `specs/findings/` triage, and repo-local verification skill drift checks |
-| [`rc-frontend`](./skills/rc-frontend/SKILL.md) | Frontend UI L2 browser verification (`agent-browser` / Playwright / DevTools), Core Web Vitals & WCAG 2.2 AA audit |
+| [`rc-frontend`](./skills/rc-frontend/SKILL.md) | Frontend UI L2 browser verification (`agent-browser` / Chrome DevTools / Playwright), Core Web Vitals & WCAG 2.2 AA audit |
 | [`rc-verify`](./skills/rc-verify/SKILL.md) | Blueprint & bundled templates for authoring/maintaining repo-local L2/L3 verification skills (e.g., `k8s-verify`) |
 | [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only)* 3-tier evals, drift detection & human-gated tuning |
 
