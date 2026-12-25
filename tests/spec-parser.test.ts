@@ -10,6 +10,7 @@ import {
   findLegacyRequirementHeadings,
   getParentSpecId,
   hasValidMigrationSection,
+  isIgnoredSpecDir,
   maskHtmlComments,
   mergeDeltaMarkdown,
   parseDomainRegistry,
@@ -364,5 +365,56 @@ describe('spec-parser', () => {
       { line: 5, text: '### Requirement: User can export CSV' },
       { line: 6, text: '### Requirement: CORE-A1: Hybrid prefix' }
     ]);
+  });
+
+  it('detects REMOVED tombstones case-sensitively and recognizes [REMOVED in <change-id>]', () => {
+    const spec = [
+      '# Spec',
+      '### LOT-A1: Legacy routes removed',
+      '- **LOT-A2**: Returns 404 once item is Removed by operator.',
+      '- **LOT-A3** [REMOVED]: Deprecated CSV export.',
+      '- **LOT-A4**: Old endpoint [REMOVED in feat-123-drop-v1]',
+      '- **LOT-A5**: Legacy worker [REMOVED in chore-PROJ-42-cleanup]',
+      '- **LOT-A6** **REMOVED**: Replaced by LOT-A7.'
+    ].join('\n');
+
+    const specEntries = parseSpecEntries(spec, 'specs/domains/lot/spec.md');
+    expect(specEntries.map((e) => ({ id: e.id, removed: e.removed }))).toEqual([
+      { id: 'LOT-A1', removed: false },
+      { id: 'LOT-A2', removed: false },
+      { id: 'LOT-A3', removed: true },
+      { id: 'LOT-A4', removed: true },
+      { id: 'LOT-A5', removed: true },
+      { id: 'LOT-A6', removed: true }
+    ]);
+
+    const testMd = [
+      '- [L1] **LOT-A1**: Verify legacy routes removed return 404.',
+      '- [L1] **LOT-A4**: Old endpoint test [REMOVED in feat-123-drop-v1]'
+    ].join('\n');
+    const testEntries = parseTestPlanEntries(testMd, 'specs/domains/lot/test.md');
+    expect(testEntries.map((e) => ({ id: e.id, removed: e.removed }))).toEqual([
+      { id: 'LOT-A1', removed: false },
+      { id: 'LOT-A4', removed: true }
+    ]);
+
+    // markBlockRemoved appends tombstone even when title contains lowercase `removed`
+    // and does not double-tag an existing `[REMOVED in ...]`
+    const merged = mergeDeltaMarkdown(
+      '# lot: Specification\n\n- **LOT-A1**: Legacy routes removed\n- **LOT-A4**: Old [REMOVED in feat-1]\n',
+      '## REMOVED\n- **LOT-A1**: Legacy routes removed\n- **LOT-A4**: Old [REMOVED in feat-1]\n',
+      'feat-2-retire'
+    );
+    expect(merged).toContain('- **LOT-A1**: Legacy routes removed [REMOVED in feat-2-retire]');
+    expect(merged).toContain('- **LOT-A4**: Old [REMOVED in feat-1]');
+    expect(merged).not.toContain('[REMOVED in feat-1] [REMOVED in feat-2-retire]');
+  });
+
+  it('identifies _- and .-prefixed spec directories to ignore', () => {
+    expect(isIgnoredSpecDir('_legacy')).toBe(true);
+    expect(isIgnoredSpecDir('_drafts')).toBe(true);
+    expect(isIgnoredSpecDir('.hidden')).toBe(true);
+    expect(isIgnoredSpecDir('core')).toBe(false);
+    expect(isIgnoredSpecDir('lot_control')).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { glob } from 'tinyglobby';
@@ -23,6 +24,69 @@ export async function pathExists(p: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Directories starting with `_` (e.g. `_legacy/`, `_drafts/`) or `.` are skipped when
+ * scanning `specs/domains/` and `specs/changes/` to ease incremental brownfield adoption.
+ */
+export function isIgnoredSpecDir(name: string): boolean {
+  return name.startsWith('_') || name.startsWith('.');
+}
+
+/**
+ * Query `git check-ignore --stdin -z` for a batch of project-relative paths.
+ * Returns a Set of normalized POSIX relative paths ignored by Git.
+ * Gracefully returns an empty Set when outside a Git repo or if `git` is unavailable.
+ */
+export async function getGitIgnoredPaths(
+  rootDir: string,
+  relPaths: string[]
+): Promise<Set<string>> {
+  const normalized = [...new Set(relPaths.map((p) => p.replace(/\\/g, '/')).filter(Boolean))];
+  if (normalized.length === 0) return new Set();
+
+  return new Promise<Set<string>>((resolve) => {
+    let stdout = '';
+    let settled = false;
+    const done = (result: Set<string>) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+
+    const child = spawn('git', ['check-ignore', '--stdin', '-z'], {
+      cwd: rootDir,
+      stdio: ['pipe', 'pipe', 'ignore']
+    });
+
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
+      stdout += chunk;
+    });
+    child.on('error', () => done(new Set()));
+    child.stdin.on('error', () => {
+      // Ignore EPIPE if git exits early (e.g. outside a git repository)
+    });
+    child.on('close', (code) => {
+      // git check-ignore exits 0 when >=1 path is ignored, 1 when none are ignored, 128 on error/non-repo
+      if (code !== 0) {
+        done(new Set());
+        return;
+      }
+      const ignored = new Set(
+        stdout
+          .split('\0')
+          .filter((entry) => entry.length > 0)
+          .map((entry) => entry.replace(/\\/g, '/'))
+      );
+      done(ignored);
+    });
+
+    child.stdin.end(`${normalized.join('\0')}\0`);
+  });
+}
+
+const REMOVED_TOMBSTONE_REGEX = /\[REMOVED(?:\s+in\s+[^\]]+)?\]|\bREMOVED\b/;
 
 /**
  * Parse `specs/README.md` domain registry table.
@@ -220,7 +284,7 @@ export function parseSpecEntries(content: string, filePath: string): SpecEntry[]
 
     const id = declMatch.id;
     const code = id.split('-')[0] ?? '';
-    const removed = /\[REMOVED\]|\bREMOVED\b/i.test(trimmed);
+    const removed = REMOVED_TOMBSTONE_REGEX.test(trimmed);
 
     entries.push({
       id,
@@ -259,7 +323,7 @@ export function parseTestPlanEntries(content: string, filePath: string): TestPla
 
     if (ids.length === 0) continue;
 
-    const removed = /\[REMOVED\]|\bREMOVED\b/i.test(trimmed);
+    const removed = REMOVED_TOMBSTONE_REGEX.test(trimmed);
     const tier = tierMatch[1] as TestTier;
 
     for (const id of ids) {
@@ -320,6 +384,12 @@ export async function scanCoversInProject(rootDir: string): Promise<CoverReferen
         'node_modules/**',
         'dist/**',
         '.git/**',
+        '.venv/**',
+        'venv/**',
+        '__pycache__/**',
+        '.tox/**',
+        'target/**',
+        'build/**',
         'references/**',
         'evals/fixtures/**',
         'specs/**'
@@ -607,7 +677,7 @@ function extractSpecBlocks(lines: string[]): SpecBlock[] {
 
 function markBlockRemoved(block: SpecBlock, changeId: string): string[] {
   const [firstLine = '', ...rest] = block.lines;
-  if (/\[REMOVED\b/i.test(firstLine)) {
+  if (/\[REMOVED(?:\s+in\s+[^\]]+)?\]/.test(firstLine)) {
     return block.lines;
   }
 

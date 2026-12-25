@@ -145,7 +145,7 @@ export function buildProgram(): Command {
         console.log(
           `\nSummary: ${s.domains} domain(s), ${s.activeChanges} active change(s), ` +
             `${s.specIds} spec ID(s) (${s.removedSpecIds} REMOVED), ` +
-            `L1 coverage ${s.coveredL1Items}/${s.l1TestItems}, ${s.skillsChecked} skill(s) checked.`
+            `L1 coverage ${s.coveredL1Items}/${s.l1TestItems}, L2 coverage ${s.coveredL2Items}/${s.l2TestItems}, ${s.skillsChecked} skill(s) checked.`
         );
         console.log(
           report.ok

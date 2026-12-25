@@ -154,6 +154,8 @@ export interface LintReport {
     removedSpecIds: number;
     l1TestItems: number;
     coveredL1Items: number;
+    l2TestItems: number;
+    coveredL2Items: number;
     coverAnnotations: number;
     skillsChecked: number;
   };

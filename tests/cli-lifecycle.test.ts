@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -105,11 +106,13 @@ describe('rc-flow full CLI lifecycle', () => {
       'utf8'
     );
 
-    // 3. lint should pass strictly with 2/2 L1 coverage
+    // 3. lint should pass strictly with 2/2 L1 coverage and report L2 visibility without failing --strict
     const lintBefore = await runLint({ rootDir: dir, changeId: newRes.changeId, strict: true });
     expect(lintBefore.ok).toBe(true);
     expect(lintBefore.stats.coveredL1Items).toBe(2);
     expect(lintBefore.stats.l1TestItems).toBe(2);
+    expect(lintBefore.stats.l2TestItems).toBe(1);
+    expect(lintBefore.stats.coveredL2Items).toBe(0);
 
     // 4. apply dry-run plan builds fresh-context bundles (including updated copilot CLI)
     const applyPlan = await buildApplyPlan({
@@ -588,5 +591,127 @@ describe('rc-flow full CLI lifecycle', () => {
     expect((await fs.lstat(path.join(dir, '.agents', 'skills', 'rc-plan', 'SKILL.md'))).isFile()).toBe(
       true
     );
+  });
+
+  it('filters gitignored # Covers: files (warning + excluding from coverage) and silently skips gitignored skills', async () => {
+    const dir = await makeTempRepo();
+    execFileSync('git', ['init'], { cwd: dir, stdio: 'pipe' });
+
+    await runInit({ rootDir: dir, skills: 'core' });
+
+    await fs.writeFile(
+      path.join(dir, '.gitignore'),
+      ['.rc-flow/', 'tests/local_only.test.ts', '.agents/skills/local-wip/'].join('\n') + '\n',
+      'utf8'
+    );
+
+    await fs.mkdir(path.join(dir, 'specs', 'domains', 'core'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'specs', 'domains', 'core', 'spec.md'),
+      [
+        '# core: Specification',
+        '- **CORE-A1**: Auth token validation.',
+        '- **CORE-A2**: Batch job ingestion.'
+      ].join('\n') + '\n',
+      'utf8'
+    );
+    await fs.writeFile(
+      path.join(dir, 'specs', 'domains', 'core', 'test.md'),
+      [
+        '# core: Test Plan',
+        '- [L1] **CORE-A1**: Unit test for auth token validation.',
+        '- [L1] **CORE-A2a**: Unit test for batch payload schema.',
+        '- [L2] **CORE-A2b**: API integration test for batch ingestion.'
+      ].join('\n') + '\n',
+      'utf8'
+    );
+
+    await fs.mkdir(path.join(dir, 'tests'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'tests', 'local_only.test.ts'),
+      '// Covers: CORE-A1\nexport const localOnly = true;\n',
+      'utf8'
+    );
+    await fs.writeFile(
+      path.join(dir, 'tests', 'tracked.test.ts'),
+      '// Covers: CORE-A2a, CORE-A2b\nexport const tracked = true;\n',
+      'utf8'
+    );
+
+    // Gitignored local WIP skill with invalid frontmatter must be silently skipped
+    await fs.mkdir(path.join(dir, '.agents', 'skills', 'local-wip'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, '.agents', 'skills', 'local-wip', 'SKILL.md'),
+      '# Draft skill without YAML frontmatter\n',
+      'utf8'
+    );
+
+    const report = await runLint({ rootDir: dir });
+    expect(report.errors).toEqual([]);
+    expect(report.ok).toBe(true);
+
+    const warningCodes = report.warnings.map((w) => w.code);
+    expect(warningCodes).toContain('GITIGNORED_COVER_FILE');
+    expect(warningCodes).toContain('UNCOVERED_L1_SPEC');
+    expect(report.warnings.find((w) => w.code === 'GITIGNORED_COVER_FILE')?.file).toBe(
+      path.join('tests', 'local_only.test.ts')
+    );
+
+    expect(report.stats.l1TestItems).toBe(2);
+    expect(report.stats.coveredL1Items).toBe(1);
+    expect(report.stats.l2TestItems).toBe(1);
+    expect(report.stats.coveredL2Items).toBe(1);
+    expect(report.stats.coverAnnotations).toBe(2);
+    expect(report.stats.skillsChecked).toBe(9);
+  });
+
+  it('skips _- and .-prefixed directories in specs/domains/ and specs/changes/ consistently across lint and status', async () => {
+    const dir = await makeTempRepo();
+    await runInit({ rootDir: dir, skills: 'core' });
+
+    // Valid domain + change
+    await fs.mkdir(path.join(dir, 'specs', 'domains', 'core'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'specs', 'domains', 'core', 'spec.md'),
+      '# core: Specification\n- **CORE-A1**: Active spec.\n',
+      'utf8'
+    );
+    const activeChange = await runNewChange({
+      rootDir: dir,
+      type: 'feat',
+      id: '401',
+      slug: 'active-work',
+      domain: 'core'
+    });
+    const designPath = path.join(dir, 'specs', 'changes', activeChange.changeId, 'design.md');
+    const designRaw = await fs.readFile(designPath, 'utf8');
+    await fs.writeFile(designPath, designRaw.replaceAll(': TBD', ': None'), 'utf8');
+
+    // Ignored brownfield/hidden folders containing intentionally invalid legacy content
+    await fs.mkdir(path.join(dir, 'specs', 'domains', '_legacy'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'specs', 'domains', '_legacy', 'spec.md'),
+      '### Requirement: Legacy unmigrated spec\n',
+      'utf8'
+    );
+    await fs.mkdir(path.join(dir, 'specs', 'domains', '.hidden'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'specs', 'domains', '.hidden', 'spec.md'),
+      '### Requirement: Hidden doc\n',
+      'utf8'
+    );
+    await fs.mkdir(path.join(dir, 'specs', 'changes', '_drafts'), { recursive: true });
+    await fs.mkdir(path.join(dir, 'specs', 'changes', '.scratch'), { recursive: true });
+
+    const lintReport = await runLint({ rootDir: dir, strict: true });
+    expect(lintReport.errors).toEqual([]);
+    expect(lintReport.warnings).toEqual([]);
+    expect(lintReport.ok).toBe(true);
+    expect(lintReport.stats.domains).toBe(1);
+    expect(lintReport.stats.activeChanges).toBe(1);
+
+    const status = await runStatus(dir);
+    expect(status.domains).toEqual(['core']);
+    expect(status.changes.map((c) => c.id)).toEqual([activeChange.changeId]);
   });
 });

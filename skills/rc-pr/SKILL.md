@@ -26,6 +26,7 @@ Package a reviewed change into a clean, reviewer-friendly commit and Pull/Merge 
    - If public architecture, workflows, or external interfaces changed, check whether human-facing `docs/` need an update (or log `rc finding` to sync later).
 
 3. **Draft Clean Atomic Commit(s) & PR Body**
+   - If the repository defines a PR/MR template (`.github/PULL_REQUEST_TEMPLATE*` or `.gitlab/merge_request_templates/`), align the draft with its required sections.
    - Polish `pr-draft.md` into a concise, high-signal PR description:
      - **Why / Intent**: 2–3 sentences linked to the Issue (and `specs/research/` report if applicable).
      - **What Changed**: Grouped by layer/contract, citing Spec IDs (`SYS-A1`, etc.).

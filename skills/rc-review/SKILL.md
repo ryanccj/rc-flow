@@ -26,6 +26,7 @@ Stress-test an implemented change before opening a PR. Every reported defect mus
   - Cross-layer contract mismatches (Frontend ↔ Backend ↔ DB ↔ AI Inference ↔ K8s)
   - Rolling-update backward compatibility & migration rollback gaps
   - Swallowed exceptions, silent fallbacks, or tests that mock away real failures
+  - Flaky or slow L1 tests: hardcoded `/tmp` or fixed ports, unmocked sleeps/clocks, or undeclared external CLI dependencies
   - Input validation / auth / secret-handling issues at system boundaries
 - Verify every candidate finding by running a command or test. Discard unproven hypotheses.
 - Check repo-local verification skills listed in `AGENTS.md` (`## L2/L3 Verification Overlays`) and, when UI files changed, verify reported **`rc-frontend`** L2 evidence first (only re-run if evidence is missing or high-risk UI changed).

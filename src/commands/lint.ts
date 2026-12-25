@@ -10,8 +10,10 @@ import {
 } from '../core/spec-schema.js';
 import {
   findLegacyRequirementHeadings,
+  getGitIgnoredPaths,
   getParentSpecId,
   hasValidMigrationSection,
+  isIgnoredSpecDir,
   parseDomainRegistry,
   parseSkillFrontmatter,
   parseSpecEntries,
@@ -88,7 +90,9 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
     const domainsDir = path.join(specsDir, 'domains');
     if (await pathExists(domainsDir)) {
       const domainEntries = await fs.readdir(domainsDir, { withFileTypes: true });
-      const domains = domainEntries.filter((d) => d.isDirectory()).map((d) => d.name);
+      const domains = domainEntries
+        .filter((d) => d.isDirectory() && !isIgnoredSpecDir(d.name))
+        .map((d) => d.name);
       domainCount = domains.length;
 
       if (domainCount > 20) {
@@ -157,7 +161,7 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
     const changesDir = path.join(specsDir, 'changes');
     if (await pathExists(changesDir)) {
       const changeFolders = (await fs.readdir(changesDir, { withFileTypes: true }))
-        .filter((d) => d.isDirectory())
+        .filter((d) => d.isDirectory() && !isIgnoredSpecDir(d.name))
         .map((d) => d.name)
         .filter((name) => !options.changeId || name === options.changeId);
 
@@ -324,7 +328,34 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
     specById.set(s.id, s);
   }
 
-  const coverRefs = hasSpecs ? await scanCoversInProject(rootDir) : [];
+  const rawCoverRefs = hasSpecs ? await scanCoversInProject(rootDir) : [];
+  const uniqueCoverFiles = [...new Set(rawCoverRefs.map((r) => r.file))];
+  const gitIgnoredCoverFiles = await getGitIgnoredPaths(rootDir, uniqueCoverFiles);
+
+  const ignoredRefsByFile = new Map<string, typeof rawCoverRefs>();
+  const coverRefs: typeof rawCoverRefs = [];
+  for (const ref of rawCoverRefs) {
+    const normalizedFile = ref.file.replace(/\\/g, '/');
+    if (gitIgnoredCoverFiles.has(normalizedFile)) {
+      const list = ignoredRefsByFile.get(ref.file) ?? [];
+      list.push(ref);
+      ignoredRefsByFile.set(ref.file, list);
+    } else {
+      coverRefs.push(ref);
+    }
+  }
+
+  for (const [file, refs] of ignoredRefsByFile) {
+    const ids = [...new Set(refs.map((r) => r.id))];
+    warnings.push({
+      severity: 'warning',
+      code: 'GITIGNORED_COVER_FILE',
+      file,
+      line: refs[0]?.line,
+      message: `File "${file}" contains # Covers: annotations (${ids.join(', ')}) but is ignored by .gitignore; excluded from coverage so local lint matches CI.`
+    });
+  }
+
   const coveredIds = new Set<string>();
   const coveredParentIds = new Set<string>();
 
@@ -352,8 +383,14 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
     }
   }
 
-  // Check all non-removed test plan items (L1/L2/L3) against declared specs and L1 coverage
+  const isTestItemCovered = (id: string): boolean => {
+    const isSubItem = getParentSpecId(id) !== undefined;
+    return isSubItem ? coveredIds.has(id) : coveredIds.has(id) || coveredParentIds.has(id);
+  };
+
+  // Check all non-removed test plan items (L1/L2/L3) against declared specs and L1/L2 coverage
   const activeL1Ids = new Set<string>();
+  const activeL2Ids = new Set<string>();
   for (const t of allTestEntries) {
     if (t.removed) continue;
     const resolvedSpec = resolveSpecEntry(t.id, specById);
@@ -368,11 +405,7 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
     }
     if (t.tier === 'L1') {
       activeL1Ids.add(t.id);
-      const isSubItem = getParentSpecId(t.id) !== undefined;
-      const isCovered = isSubItem
-        ? coveredIds.has(t.id)
-        : coveredIds.has(t.id) || coveredParentIds.has(t.id);
-      if (!isCovered) {
+      if (!isTestItemCovered(t.id)) {
         warnings.push({
           severity: 'warning',
           code: 'UNCOVERED_L1_SPEC',
@@ -381,17 +414,24 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
           message: `L1 requirement "${t.id}" has no test file with "# Covers: ${t.id}".`
         });
       }
+    } else if (t.tier === 'L2') {
+      activeL2Ids.add(t.id);
     }
   }
 
-  // 5. Validate SKILL.md files in .agents/skills/ or skills/
-  const skillFiles = await glob(['skills/*/SKILL.md', '.agents/skills/*/SKILL.md'], {
+  // 5. Validate SKILL.md files in .agents/skills/ or skills/ (skipping gitignored entries)
+  const rawSkillFiles = await glob(['skills/*/SKILL.md', '.agents/skills/*/SKILL.md'], {
     cwd: rootDir,
     ignore: ['references/**', 'node_modules/**', 'dist/**'],
     onlyFiles: true
   });
+  const uniqueSkillFiles = [...new Set(rawSkillFiles)].sort();
+  const gitIgnoredSkillFiles = await getGitIgnoredPaths(rootDir, uniqueSkillFiles);
+  const skillFiles = uniqueSkillFiles.filter(
+    (rel) => !gitIgnoredSkillFiles.has(rel.replace(/\\/g, '/'))
+  );
 
-  for (const relSkill of [...new Set(skillFiles)].sort()) {
+  for (const relSkill of skillFiles) {
     const absSkill = path.join(rootDir, relSkill);
     const content = await fs.readFile(absSkill, 'utf8');
     const parsed = parseSkillFrontmatter(content);
@@ -405,10 +445,8 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
     }
   }
 
-  const coveredL1Count = [...activeL1Ids].filter((id) => {
-    const isSubItem = getParentSpecId(id) !== undefined;
-    return isSubItem ? coveredIds.has(id) : coveredIds.has(id) || coveredParentIds.has(id);
-  }).length;
+  const coveredL1Count = [...activeL1Ids].filter(isTestItemCovered).length;
+  const coveredL2Count = [...activeL2Ids].filter(isTestItemCovered).length;
   const removedCount = [...specById.values()].filter((s) => s.removed).length;
   const ok = errors.length === 0 && (!options.strict || warnings.length === 0);
 
@@ -431,6 +469,8 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
       removedSpecIds: removedCount,
       l1TestItems: activeL1Ids.size,
       coveredL1Items: coveredL1Count,
+      l2TestItems: activeL2Ids.size,
+      coveredL2Items: coveredL2Count,
       coverAnnotations: coverRefs.length,
       skillsChecked: skillFiles.length
     }

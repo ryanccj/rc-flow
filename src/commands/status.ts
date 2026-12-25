@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parseTasksFile, pathExists } from '../core/spec-parser.js';
+import { isIgnoredSpecDir, parseTasksFile, pathExists } from '../core/spec-parser.js';
 import { listFindings } from './finding.js';
 
 export {
@@ -41,7 +41,7 @@ export interface StatusReport {
 async function listSubdirs(dir: string): Promise<string[]> {
   if (!(await pathExists(dir))) return [];
   return (await fs.readdir(dir, { withFileTypes: true }))
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() && !isIgnoredSpecDir(d.name))
     .map((d) => d.name)
     .sort();
 }
