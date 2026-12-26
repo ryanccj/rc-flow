@@ -42,9 +42,6 @@ const CORE_SKILLS = [
   'rc-tidy'
 ];
 
-// Meta-skills intended only for maintaining rc-flow itself, not target projects
-const INTERNAL_ONLY_SKILLS = ['rc-eval'];
-
 /**
  * Create a relative directory under `rootDir` only when neither the target nor any
  * intermediate path segment inside `rootDir` is a symlink or regular file.
@@ -151,7 +148,6 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     const mode = options.skills ?? 'all';
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
-      if (INTERNAL_ONLY_SKILLS.includes(entry.name)) continue;
       if (mode === 'core' && !CORE_SKILLS.includes(entry.name)) continue;
 
       const perSkillConflict = await detectLinkCycleConflict(

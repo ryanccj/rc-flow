@@ -42,7 +42,7 @@ This repository uses **`rc-flow`** (`specs/` + `.agents/skills/`):
 <!-- - `docs/architecture.md`: High-level system topology and data flow -->
 
 ## L2/L3 Verification Overlays (Repo-Local)
-<!-- List project-specific verification skills stored in .agents/skills/ (scaffold via `rc-verify`, wire symlinks via `rc link`). -->
+<!-- List project-specific verification skills stored in .agents/skills/ (scaffold via `rc-verify`, audit via `rc eval`, wire symlinks via `rc link`). -->
 <!-- For user-facing web UI changes, `rc-apply` / `rc-review` also invoke `rc-frontend`. Examples: -->
 <!-- - `k8s-verify`: Verify rollout health, pod logs, and endpoints in dev/staging cluster -->
 <!-- - `inference-smoke-test`: Verify live AI inference payload schema and latency ceiling -->

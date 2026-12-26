@@ -150,8 +150,8 @@
     {
       "skill": "rc-eval",
       "positive": [
-        "detect frontier-model drift regressions and prunable over-scaffolding against saved baselines",
-        "benchmark external reference repos via 3-tier A/B ablation and optimize skills"
+        "audit and optimize agent skills with rc eval for token budget, prose slop, and trigger collisions",
+        "detect frontier-model drift regressions and benchmark skills via blinded A/B ablation"
       ],
       "negative": [
         "run WCAG accessibility audit on a React page",

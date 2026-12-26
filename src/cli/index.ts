@@ -2,6 +2,7 @@ import chalk from 'chalk';
 import { Command } from 'commander';
 import { runApply, type HarnessTool } from '../commands/apply.js';
 import { runArchive } from '../commands/archive.js';
+import { runEval } from '../commands/eval.js';
 import {
   listFindings,
   runCloseFinding,
@@ -156,6 +157,164 @@ export function buildProgram(): Command {
 
       if (!report.ok) process.exitCode = 1;
     });
+
+  program
+    .command('eval')
+    .description(
+      'Run deterministic Tier 1 (structure, budget, prose-slop) and Tier 2 (description collision, optional trigger routing) skill evaluations'
+    )
+    .option('-d, --dir <path>', 'Target project root directory', process.cwd())
+    .option('--skills-dir <path>', 'Directory containing <skill>/SKILL.md folders', '.agents/skills')
+    .option('--tier1', 'Run Tier 1 checks only (default: runs both Tier 1 and Tier 2)', false)
+    .option('--tier2', 'Run Tier 2 checks only (default: runs both Tier 1 and Tier 2)', false)
+    .option('--triggers <path>', 'Optional JSON file with Tier 2 positive/negative trigger cases')
+    .option(
+      '--require-full-coverage',
+      'Fail Tier 2 if any skill lacks a case in --triggers (opt-in)',
+      false
+    )
+    .option(
+      '--english-only',
+      'Fail Tier 1 if non-English (CJK) characters appear (opt-in)',
+      false
+    )
+    .option('--max-lines <n>', 'Hard Tier 1 line budget per skill', (v: string) => Number(v))
+    .option('--max-tokens <n>', 'Hard Tier 1 estimated token budget per skill', (v: string) => Number(v))
+    .option(
+      '--max-collision <n>',
+      'Maximum pairwise TF-IDF cosine similarity before flagging a collision (0..1)',
+      (v: string) => Number(v)
+    )
+    .option(
+      '--min-rank1 <n>',
+      'Minimum Tier 2 Rank-1 trigger accuracy percentage (0..100)',
+      (v: string) => Number(v)
+    )
+    .option('--strict', 'Fail on Tier 1 warnings as well as errors', false)
+    .option('--json', 'Output JSON report', false)
+    .action(
+      async (opts: {
+        dir: string;
+        skillsDir: string;
+        tier1: boolean;
+        tier2: boolean;
+        triggers?: string;
+        requireFullCoverage: boolean;
+        englishOnly: boolean;
+        maxLines?: number;
+        maxTokens?: number;
+        maxCollision?: number;
+        minRank1?: number;
+        strict: boolean;
+        json: boolean;
+      }) => {
+        const report = await runEval({
+          rootDir: opts.dir,
+          skillsDir: opts.skillsDir,
+          tier1: opts.tier1,
+          tier2: opts.tier2,
+          triggersFile: opts.triggers,
+          requireFullCoverage: opts.requireFullCoverage,
+          englishOnly: opts.englishOnly,
+          maxLines: opts.maxLines,
+          maxTokens: opts.maxTokens,
+          maxCollisionScore: opts.maxCollision,
+          minRank1Pct: opts.minRank1,
+          strict: opts.strict
+        });
+
+        if (opts.json) {
+          console.log(JSON.stringify(report, null, 2));
+        } else {
+          if (report.tier1) {
+            const t1 = report.tier1;
+            console.log(
+              chalk.bold(
+                `\n=== Tier 1: Structural & Token Budget (${t1.skillsChecked} skills in ${t1.skillsDir}) ===`
+              )
+            );
+            if (t1.skillsChecked === 0) {
+              console.log(
+                chalk.red(
+                  `  No SKILL.md files found under "${t1.skillsDir}". Run \`rc init\` or pass \`--skills-dir <path>\`.`
+                )
+              );
+            }
+            for (const s of t1.results) {
+              const status = s.ok ? chalk.green('PASS') : chalk.red('FAIL');
+              console.log(
+                `  [${status}] ${s.skill.padEnd(18)} ${String(s.lines).padStart(3)} lines | ~${s.estTokens} tok`
+              );
+              for (const e of s.errors) console.log(chalk.red(`         ERROR: ${e}`));
+              for (const w of s.warnings) console.log(chalk.yellow(`         WARN:  ${w}`));
+            }
+          }
+
+          if (report.tier2) {
+            const t2 = report.tier2;
+            console.log(
+              chalk.bold(
+                `\n=== Tier 2: Description Collision & Trigger Routing (${t2.skillsChecked} skills in ${t2.skillsDir}) ===`
+              )
+            );
+            if (t2.skillsChecked === 0) {
+              console.log(
+                chalk.red(
+                  `  No valid SKILL.md files found under "${t2.skillsDir}". Run \`rc init\` or pass \`--skills-dir <path>\`.`
+                )
+              );
+            } else {
+              console.log(
+                `  Pairwise Collisions (>${t2.maxCollisionScore}): ${t2.collisions.length}`
+              );
+              for (const c of t2.collisions) {
+                console.log(chalk.red(`    - ${c.skillA} <-> ${c.skillB} (sim=${c.similarity})`));
+              }
+              if (t2.triggersEvaluated) {
+                console.log(
+                  `  Rank-1 Accuracy: ${t2.rank1Hits}/${t2.totalPositive} (${t2.rank1Pct}%, min ${t2.minRank1Pct}%)`
+                );
+                if (t2.misses.length > 0) {
+                  console.log(chalk.yellow('  Misses:'));
+                  for (const m of t2.misses) {
+                    console.log(
+                      `    - expected=${m.expected} got=${m.got} (${m.score}) prompt="${m.prompt}"`
+                    );
+                  }
+                }
+                if (t2.negativeMisfires.length > 0) {
+                  console.log(chalk.red('  Negative Misfires:'));
+                  for (const n of t2.negativeMisfires) {
+                    console.log(
+                      chalk.red(`    - skill=${n.skill} misfired (${n.score}) prompt="${n.prompt}"`)
+                    );
+                  }
+                }
+                if (t2.missingCases.length > 0) {
+                  const color = opts.requireFullCoverage ? chalk.red : chalk.yellow;
+                  console.log(color(`  Missing Trigger Cases: ${t2.missingCases.join(', ')}`));
+                }
+                if (t2.unknownCases.length > 0) {
+                  console.log(chalk.red(`  Unknown Trigger Cases: ${t2.unknownCases.join(', ')}`));
+                }
+              } else {
+                console.log(
+                  '  Trigger Routing: skipped (pass --triggers <file> to evaluate routing accuracy)'
+                );
+              }
+            }
+          }
+
+          console.log(
+            report.ok
+              ? chalk.green('\nrc eval PASSED')
+              : chalk.red('\nrc eval FAILED')
+          );
+        }
+
+        if (!report.ok) process.exitCode = 1;
+      }
+    );
 
   program
     .command('apply')

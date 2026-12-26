@@ -2,314 +2,50 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { glob } from 'tinyglobby';
-import { extractCoversFromContent, parseSkillFrontmatter, pathExists } from '../src/core/spec-parser.js';
+import {
+  evaluateTier1,
+  evaluateTier2,
+  findProseSlopMatches,
+  tokenize,
+  type Tier1Report,
+  type Tier1SkillResult,
+  type Tier2Case,
+  type Tier2Report
+} from '../src/core/skill-eval.js';
+import { extractCoversFromContent, pathExists } from '../src/core/spec-parser.js';
 
-export interface Tier1SkillResult {
-  skill: string;
-  file: string;
-  lines: number;
-  estTokens: number;
-  ok: boolean;
-  errors: string[];
-  warnings: string[];
-}
-
-export interface Tier1Report {
-  ok: boolean;
-  skillsChecked: number;
-  results: Tier1SkillResult[];
-}
-
-const CJK_REGEX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
-const MAX_LINES_HARD = 130;
-const MAX_TOKENS_HARD = 1800;
-
-const PROSE_SLOP_PATTERNS: Array<{ label: string; regex: RegExp }> = [
-  { label: 'in order to', regex: /\bin order to\b/i },
-  { label: 'it is important to note', regex: /\bit is important to note\b/i },
-  { label: 'delve', regex: /\bdelve(?:s|d|ing)?\b/i },
-  { label: 'leverage', regex: /(?<![a-z0-9-])leverage(?:s|d|ing)?\b/i },
-  { label: 'pivotal', regex: /\bpivotal\b/i },
-  { label: 'showcase', regex: /\bshowcase(?:s|d|ing)?\b/i },
-  { label: 'vibrant', regex: /\bvibrant\b/i },
-  { label: 'tapestry', regex: /\btapestry\b/i },
-  { label: 'testament', regex: /\btestament\b/i },
-  { label: 'seamless', regex: /\bseamless(?:ly)?\b/i },
-  { label: 'serves as', regex: /\bserves as\b/i },
-  { label: 'stands as', regex: /\bstands as\b/i },
-  { label: 'boasts', regex: /\bboasts\b/i }
-];
+export {
+  findProseSlopMatches,
+  tokenize,
+  type Tier1Report,
+  type Tier1SkillResult,
+  type Tier2Case,
+  type Tier2Report
+};
 
 /**
- * Strip fenced code blocks and inline code spans before scanning prose for AI-slop tells
- * so literal examples in backticks do not trigger false positives.
+ * rc-flow repository Tier 1 preset: scans `skills/` with strict English-only enforcement.
  */
-export function findProseSlopMatches(markdown: string): string[] {
-  const proseOnly = markdown
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/`[^`\n]+`/g, ' ');
-
-  const hits: string[] = [];
-  for (const { label, regex } of PROSE_SLOP_PATTERNS) {
-    if (regex.test(proseOnly)) {
-      hits.push(label);
-    }
-  }
-  return hits;
-}
-
 export async function runTier1(rootDir: string): Promise<Tier1Report> {
-  const skillFiles = (
-    await glob('skills/*/SKILL.md', { cwd: rootDir, onlyFiles: true })
-  ).sort();
-
-  const results: Tier1SkillResult[] = [];
-
-  for (const rel of skillFiles) {
-    const abs = path.join(rootDir, rel);
-    const dirName = path.basename(path.dirname(abs));
-    const content = await fs.readFile(abs, 'utf8');
-    const lines = content.split(/\r?\n/).length;
-    const estTokens = Math.ceil(content.length / 4);
-    const errors: string[] = [];
-    const warnings: string[] = [];
-
-    const parsed = parseSkillFrontmatter(content);
-    if (!parsed.valid || !parsed.data) {
-      errors.push(parsed.error ?? 'Invalid frontmatter');
-    } else if (parsed.data.name !== dirName) {
-      errors.push(`Frontmatter name "${parsed.data.name}" does not match folder "${dirName}"`);
-    }
-
-    if (CJK_REGEX.test(content)) {
-      errors.push('Non-English (CJK) characters detected; all skills must be 100% English');
-    }
-
-    if (!/^#\s+.+/m.test(parsed.body)) {
-      errors.push('Missing top-level # Heading in skill body');
-    }
-
-    if (lines > MAX_LINES_HARD) {
-      errors.push(`Line count ${lines} exceeds budget (${MAX_LINES_HARD})`);
-    } else if (lines > 100) {
-      warnings.push(`Line count ${lines} is approaching budget (${MAX_LINES_HARD})`);
-    }
-
-    if (estTokens > MAX_TOKENS_HARD) {
-      errors.push(`Estimated tokens (${estTokens}) exceeds budget (${MAX_TOKENS_HARD})`);
-    }
-
-    const slopHits = findProseSlopMatches(
-      `${parsed.data?.description ?? ''}\n${parsed.body}`
-    );
-    if (slopHits.length > 0) {
-      warnings.push(
-        `AI-slop prose detected (${slopHits.join(', ')}); prefer plain concrete phrasing`
-      );
-    }
-
-    results.push({
-      skill: dirName,
-      file: rel,
-      lines,
-      estTokens,
-      ok: errors.length === 0,
-      errors,
-      warnings
-    });
-  }
-
-  return {
-    ok: results.length > 0 && results.every((r) => r.ok),
-    skillsChecked: results.length,
-    results
-  };
+  return evaluateTier1({
+    rootDir,
+    skillsDir: 'skills',
+    englishOnly: true,
+    respectGitignore: true
+  });
 }
 
-// --- Tier 2: Deterministic Stemmed TF-IDF Trigger & Collision Routing ---
-
-const STOP_WORDS = new Set([
-  'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'in', 'into',
-  'is', 'it', 'of', 'on', 'or', 'that', 'the', 'to', 'use', 'when', 'with', 'you',
-  'your', 'before', 'after', 'any', 'all', 'this', 'can', 'not', 'only', 'via'
-]);
-
-function stem(word: string): string {
-  return word
-    .replace(/(ing|tion|ation|ment|ness|ities|ity|ies|ied|ed|es|s)$/, '')
-    .replace(/[^a-z0-9-]/g, '');
-}
-
-export function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^a-z0-9-]+/)
-    .map((w) => w.trim())
-    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w))
-    .map(stem)
-    .filter((w) => w.length >= 2);
-}
-
-function cosineSim(a: Map<string, number>, b: Map<string, number>): number {
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (const [k, v] of a) {
-    normA += v * v;
-    const bv = b.get(k);
-    if (bv) dot += v * bv;
-  }
-  for (const v of b.values()) {
-    normB += v * v;
-  }
-  if (normA === 0 || normB === 0) return 0;
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
-}
-
-export interface Tier2Case {
-  skill: string;
-  positive: string[];
-  negative: string[];
-}
-
-export interface Tier2Report {
-  ok: boolean;
-  rank1Hits: number;
-  totalPositive: number;
-  rank1Pct: number;
-  negativeMisfires: Array<{ skill: string; prompt: string; topSkill: string; score: number }>;
-  collisions: Array<{ skillA: string; skillB: string; similarity: number }>;
-  misses: Array<{ expected: string; prompt: string; got: string; score: number }>;
-  missingCases: string[];
-  unknownCases: string[];
-}
-
+/**
+ * rc-flow repository Tier 2 preset: scans `skills/` with mandatory 1:1 `tier2-triggers.json` coverage.
+ */
 export async function runTier2(rootDir: string): Promise<Tier2Report> {
-  const casesPath = path.join(rootDir, 'evals', 'cases', 'tier2-triggers.json');
-  const config = JSON.parse(await fs.readFile(casesPath, 'utf8')) as {
-    minRank1Pct: number;
-    maxCollisionScore: number;
-    cases: Tier2Case[];
-  };
-
-  const skillFiles = (
-    await glob('skills/*/SKILL.md', { cwd: rootDir, onlyFiles: true })
-  ).sort();
-
-  const docs: Array<{ skill: string; tokens: string[] }> = [];
-  for (const rel of skillFiles) {
-    const content = await fs.readFile(path.join(rootDir, rel), 'utf8');
-    const parsed = parseSkillFrontmatter(content);
-    if (!parsed.valid || !parsed.data) continue;
-    const docText = `${parsed.data.name.replace(/-/g, ' ')} ${parsed.data.description}`;
-    docs.push({ skill: parsed.data.name, tokens: tokenize(docText) });
-  }
-
-  // Compute IDF
-  const df = new Map<string, number>();
-  for (const d of docs) {
-    for (const tok of new Set(d.tokens)) {
-      df.set(tok, (df.get(tok) ?? 0) + 1);
-    }
-  }
-  const N = docs.length;
-  const toVec = (tokens: string[]): Map<string, number> => {
-    const tf = new Map<string, number>();
-    for (const t of tokens) tf.set(t, (tf.get(t) ?? 0) + 1);
-    const vec = new Map<string, number>();
-    for (const [t, count] of tf) {
-      const idf = Math.log((N + 1) / ((df.get(t) ?? 0) + 1)) + 1;
-      vec.set(t, (count / tokens.length) * idf);
-    }
-    return vec;
-  };
-
-  const docVecs = docs.map((d) => ({ skill: d.skill, vec: toVec(d.tokens) }));
-
-  // Check pairwise collisions
-  const collisions: Tier2Report['collisions'] = [];
-  for (let i = 0; i < docVecs.length; i++) {
-    for (let j = i + 1; j < docVecs.length; j++) {
-      const a = docVecs[i]!;
-      const b = docVecs[j]!;
-      const sim = cosineSim(a.vec, b.vec);
-      if (sim > config.maxCollisionScore) {
-        collisions.push({
-          skillA: a.skill,
-          skillB: b.skill,
-          similarity: Number(sim.toFixed(3))
-        });
-      }
-    }
-  }
-
-  let rank1Hits = 0;
-  let totalPositive = 0;
-  const misses: Tier2Report['misses'] = [];
-  const negativeMisfires: Tier2Report['negativeMisfires'] = [];
-
-  const rankPrompt = (prompt: string) => {
-    const qVec = toVec(tokenize(prompt));
-    return docVecs
-      .map((d) => ({ skill: d.skill, score: cosineSim(qVec, d.vec) }))
-      .sort((a, b) => b.score - a.score);
-  };
-
-  for (const c of config.cases) {
-    for (const pos of c.positive) {
-      totalPositive++;
-      const ranked = rankPrompt(pos);
-      const top = ranked[0];
-      if (top && top.skill === c.skill) {
-        rank1Hits++;
-      } else {
-        misses.push({
-          expected: c.skill,
-          prompt: pos,
-          got: top?.skill ?? 'none',
-          score: Number((top?.score ?? 0).toFixed(3))
-        });
-      }
-    }
-
-    for (const neg of c.negative) {
-      const ranked = rankPrompt(neg);
-      const top = ranked[0];
-      if (top && top.skill === c.skill && top.score > 0.15) {
-        negativeMisfires.push({
-          skill: c.skill,
-          prompt: neg,
-          topSkill: top.skill,
-          score: Number(top.score.toFixed(3))
-        });
-      }
-    }
-  }
-
-  const skillNames = new Set(docs.map((d) => d.skill));
-  const caseSkills = new Set(config.cases.map((c) => c.skill));
-  const missingCases = [...skillNames].filter((s) => !caseSkills.has(s)).sort();
-  const unknownCases = [...caseSkills].filter((s) => !skillNames.has(s)).sort();
-
-  const rank1Pct = totalPositive > 0 ? Number(((rank1Hits / totalPositive) * 100).toFixed(1)) : 0;
-  const ok =
-    rank1Pct >= config.minRank1Pct &&
-    negativeMisfires.length === 0 &&
-    collisions.length === 0 &&
-    missingCases.length === 0 &&
-    unknownCases.length === 0;
-
-  return {
-    ok,
-    rank1Hits,
-    totalPositive,
-    rank1Pct,
-    negativeMisfires,
-    collisions,
-    misses,
-    missingCases,
-    unknownCases
-  };
+  return evaluateTier2({
+    rootDir,
+    skillsDir: 'skills',
+    triggersFile: path.join(rootDir, 'evals', 'cases', 'tier2-triggers.json'),
+    requireFullCoverage: true,
+    respectGitignore: true
+  });
 }
 
 // --- Tier 3: Deterministic Trace & Fixture Graders ---

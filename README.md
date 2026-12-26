@@ -137,6 +137,7 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | `rc new <type> <id> <slug> --domain <name> [--finding F-NNN]` | Create change folder (`feat`, `bug`, `refactor`, `chore`, `perf`, `test`, `research`) and optionally link open findings |
 | `rc status` | Show active changes, domain counts, open/closed findings, and sprawl warnings |
 | `rc lint [--change <id>] [--strict]` | Deterministic check for Spec IDs, `# Covers:`, finding links, and `Migration & Compatibility` |
+| `rc eval [--skills-dir <dir>] [--triggers <file>] [--strict]` | Deterministic Tier 1 (frontmatter, budget, prose-slop) and Tier 2 (description collisions, optional trigger routing) skill checks |
 | `rc apply <change-id> --tool <harness> [--model <m>]` | Launch a fresh-context apply session (`agy`, `claude`, `codex`, `copilot`) |
 | `rc finding "<title>" [--issue <id>] [--change <id>]` | Log out-of-scope discoveries to `specs/findings/` |
 | `rc finding list [--open\|--closed\|--all] [--json]` | List open or closed/archived findings in `specs/findings/` |
@@ -184,7 +185,7 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | [`rc-frontend`](./skills/rc-frontend/SKILL.md) | Frontend UI L2 browser verification (`agent-browser` / Chrome DevTools / Playwright), Core Web Vitals & WCAG 2.2 AA audit |
 | [`rc-docs`](./skills/rc-docs/SKILL.md) | Documentation & README authoring/polishing (Diátaxis structure, concise developer style) |
 | [`rc-verify`](./skills/rc-verify/SKILL.md) | Blueprint & bundled templates for authoring/maintaining repo-local L2/L3 verification skills (e.g., `k8s-verify`) |
-| [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only)* 3-tier evals, drift detection, [`RULE.md`](./skills/rc-eval/RULE.md) & human-gated tuning |
+| [`rc-eval`](./skills/rc-eval/SKILL.md) | Skill auditing, drift detection & human-gated optimization via `rc eval` and [`RULE.md`](./skills/rc-eval/RULE.md) |
 
 ---
 
@@ -227,6 +228,10 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 - **C3 (Code review & unslop)**: `rc-review` caught **5/5** seeded defects using **31% fewer tokens** than `agent-skills/code-review` and **41% fewer tokens / 2.1× faster** than `pstack/interrogate`.
 
 ```bash
+# Audit your project's installed and repo-local skills under .agents/skills/
+rc eval [--triggers <file>] [--strict]
+
+# rc-flow repository strict 3-tier evaluation & drift checks
 npm run eval:tier1 && npm run eval:tier2
 node dist/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-against evals/baselines/gemini-4-neon-medium.json
 ```

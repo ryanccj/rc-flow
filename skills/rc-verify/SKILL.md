@@ -31,7 +31,7 @@ Keep `rc-flow` 100% generic and IP-free by placing environment-specific L2/L3 ve
    - Explicitly prohibit destructive production mutations without operator approval.
 
 5. **Wire Cross-Harness Links & Discovery**
-   - Run `rc link` followed by `rc link --check` after creating a new repo-local verification skill so Claude Code receives its `.claude/skills/<name>` symlink (and any stale symlinks are cleaned up).
+   - Run `rc link`, `rc link --check`, and `rc eval` after creating a new repo-local verification skill so Claude Code receives its `.claude/skills/<name>` symlink (cleaning stale symlinks) and frontmatter, budget, and description collisions are verified.
    - Register the skill by name in the repo's `AGENTS.md` under `## L2/L3 Verification Overlays` so `rc-apply` and `rc-review` discover it automatically.
 
 6. **Keep Verification Skills Honest (Periodic Maintenance)**

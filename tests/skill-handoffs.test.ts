@@ -150,7 +150,7 @@ describe('in-agent skill handoffs (no CLI script detours)', () => {
     expect(tier2.unknownCases).toHaveLength(0);
   });
 
-  it('wires maintainer AGENTS.md and rc-eval pointers to RULE.md and rc-docs', async () => {
+  it('wires maintainer AGENTS.md and decoupled rc-eval pointers to RULE.md, rc eval, and rc-docs', async () => {
     const rootDir = await getPackageRoot();
     const rootAgents = await fs.readFile(path.join(rootDir, 'AGENTS.md'), 'utf8');
     const evalSkill = await readSkill(rootDir, 'rc-eval');
@@ -159,8 +159,33 @@ describe('in-agent skill handoffs (no CLI script detours)', () => {
 
     expect(rootAgents).toContain('skills/rc-eval/RULE.md');
     expect(rootAgents).toContain('skills/rc-docs/SKILL.md');
+    expect(rootAgents).toContain('evals/ablation-plan.md');
     expect(evalSkill).toContain('RULE.md');
+    expect(evalSkill).toContain('rc eval');
     expect(ruleDoc).toContain('Unslop');
+    expect(ruleDoc).toContain('rc eval');
     expect(templateAgents).toContain('rc-docs');
+    expect(templateAgents).toContain('rc eval');
+
+    // Distributed rc-eval files must not hard-code rc-flow repository internals
+    for (const content of [evalSkill, ruleDoc]) {
+      expect(content).not.toContain('npm run eval:');
+      expect(content).not.toContain('dist/evals/run-evals.js');
+      expect(content).not.toContain('gemini-4-neon-medium');
+      expect(content).not.toContain('skill-audit-matrix.md');
+      expect(content).not.toContain('references/');
+      expect(content).not.toContain('Maintainer-only');
+    }
+
+    // Target project init installs both rc-eval/SKILL.md and rc-eval/RULE.md
+    const dir = await makeTempRepo();
+    const initRes = await runInit({ rootDir: dir, skills: 'all' });
+    expect(initRes.installedSkills).toContain('rc-eval');
+    await expect(
+      fs.access(path.join(dir, '.agents', 'skills', 'rc-eval', 'SKILL.md'))
+    ).resolves.toBeUndefined();
+    await expect(
+      fs.access(path.join(dir, '.agents', 'skills', 'rc-eval', 'RULE.md'))
+    ).resolves.toBeUndefined();
   });
 });

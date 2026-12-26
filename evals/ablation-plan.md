@@ -11,8 +11,8 @@ This framework empirically answers three questions:
 
 | Tier | Scope | Mechanism | Cost |
 | :--- | :--- | :--- | :--- |
-| **Tier 1 (Structural & Budget)** | YAML frontmatter, English-only compliance, line/token budget (≤ 120 lines / ≤ 1,600 est. tokens per skill), required sections, cross-skill links | Deterministic (`npm run eval:tier1`) | Free (CI) |
-| **Tier 2 (Trigger & Collision)** | Positive prompts rank intended skill #1; negative prompts do not misfire; pairwise description similarity stays below collision ceiling | Stemmed TF-IDF over skill descriptions (`npm run eval:tier2`) | Free (CI) |
+| **Tier 1 (Structural & Budget)** | YAML frontmatter, English-only compliance, line/token budget (≤ 130 lines / ≤ 1,800 est. tokens per skill), prose-slop warnings, required headings | Deterministic (`npm run eval:tier1`, reusing `rc eval` core in `src/core/skill-eval.ts`) | Free (CI) |
+| **Tier 2 (Trigger & Collision)** | Positive prompts rank intended skill #1; negative prompts do not misfire; pairwise description similarity stays below collision ceiling (`<= 0.72`) with 1:1 skill coverage | Stemmed TF-IDF over skill descriptions (`npm run eval:tier2`, reusing `rc eval` core) | Free (CI) |
 | **Tier 3A (A/B Bake-off)** | `No Skill` vs. verbatim `references/` contenders vs. `rc-flow` skill on throwaway git fixtures + pressure prompts | Headless `agy -p --model gemini-4-neon-medium --output-format stream-json --mode accept-edits` (or `claude` / `codex`) + Deterministic & Blind Rubric Graders | Tokens (On-demand) |
 | **Tier 3B (Component Ablation)** | Full `rc-flow` vs. single-mechanism ablations (`H1`–`H6`) | Same Tier 3 runner emitting `evals/results.tsv` & baseline snapshots | Tokens (On-demand) |
 
@@ -54,6 +54,9 @@ This framework empirically answers three questions:
 ## Running Evaluations
 
 ```bash
+# Tier 1 & Tier 2 via shared `rc eval` CLI (strict rc-flow preset)
+node bin/rc.js eval --skills-dir skills --english-only --triggers evals/cases/tier2-triggers.json --require-full-coverage --strict
+
 # Tier 1: Structural, English-only & token budget checks (Free, CI)
 npm run eval:tier1
 

@@ -135,6 +135,7 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | `rc new <type> <id> <slug> --domain <name> [--finding F-NNN]` | 建立新變更（`feat`、`bug`、`refactor`、`chore`、`perf`、`test`、`research`）並可連結未結案的 finding |
 | `rc status` | 檢視進行中變更、領域數量、未結案／已歸檔 findings 與膨脹警告 |
 | `rc lint [--change <id>] [--strict]` | 確定性檢查 Spec ID、`# Covers:`、finding 參照與 `Migration & Compatibility` |
+| `rc eval [--skills-dir <dir>] [--triggers <file>] [--strict]` | 確定性檢查技能 Tier 1（Frontmatter、行數／Token 預算、AI 套話）與 Tier 2（描述碰撞、選配觸發路由） |
 | `rc apply <change-id> --tool <harness> [--model <m>]` | 以乾淨 Context 啟動實作會話（`agy`、`claude`、`codex`、`copilot`） |
 | `rc finding "<title>" [--issue <id>] [--change <id>]` | 將範圍外新發現記錄至 `specs/findings/` |
 | `rc finding list [--open\|--closed\|--all] [--json]` | 列出 `specs/findings/` 中未結案或已歸檔的 findings |
@@ -182,7 +183,7 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | [`rc-frontend`](./skills/rc-frontend/SKILL.md) | 前端 UI 瀏覽器 L2 驗證（`agent-browser` / Chrome DevTools / Playwright）、Core Web Vitals 與 WCAG 2.2 AA 稽核 |
 | [`rc-docs`](./skills/rc-docs/SKILL.md) | 技術文件、README 撰寫與潤飾（Diátaxis 結構、精簡文字風格） |
 | [`rc-verify`](./skills/rc-verify/SKILL.md) | 編寫與維護專案專屬 L2/L3 驗證技能（如 `k8s-verify`）的指南與內建範本 |
-| [`rc-eval`](./skills/rc-eval/SKILL.md) | *（僅維護 `rc-flow` 使用）* 三層評估、模型飄移偵測、[`RULE.md`](./skills/rc-eval/RULE.md) 與人工核准優化 |
+| [`rc-eval`](./skills/rc-eval/SKILL.md) | 透過 `rc eval` 與 [`RULE.md`](./skills/rc-eval/RULE.md) 進行技能稽核、模型飄移偵測與人工核准優化 |
 
 ---
 
@@ -225,6 +226,10 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 - **C3（對抗審查與反 Slop）**：`rc-review` 抓齊 **5/5** 埋入缺陷，比 `agent-skills/code-review` **省 31% Token**，比 `pstack/interrogate` **省 41% Token 且快 2.1 倍**。
 
 ```bash
+# 稽核專案 .agents/skills/ 下的已安裝與自訂技能
+rc eval [--triggers <file>] [--strict]
+
+# rc-flow 倉庫本身的三層嚴格評估與模型飄移比對
 npm run eval:tier1 && npm run eval:tier2
 node dist/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-against evals/baselines/gemini-4-neon-medium.json
 ```

@@ -57,6 +57,20 @@ describe('rc-flow evals graders', () => {
     ).toEqual([]);
   });
 
+  it('keeps strict English-only enforcement in rc-flow runTier1 preset', async () => {
+    const dir = await makeTempDir();
+    await fs.mkdir(path.join(dir, 'skills', 'rc-bilingual'), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'skills', 'rc-bilingual', 'SKILL.md'),
+      '---\nname: rc-bilingual\ndescription: "Bilingual skill containing 中文 terms for preset test."\n---\n# Bilingual\n',
+      'utf8'
+    );
+
+    const report = await runTier1(dir);
+    expect(report.ok).toBe(false);
+    expect(report.results[0]?.errors.join(' ')).toContain('CJK');
+  });
+
   it('fails Tier 2 when a skill lacks a trigger case or a stale case references an unknown skill', async () => {
     const dir = await makeTempDir();
     await fs.mkdir(path.join(dir, 'skills', 'rc-alpha'), { recursive: true });

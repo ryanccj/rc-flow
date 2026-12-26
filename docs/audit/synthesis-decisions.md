@@ -27,6 +27,7 @@ Owns everything that **must never rely on LLM memory**:
 - `rc init` / `rc link` — Project scaffolding and safe per-skill cross-harness symlinks (`AGENTS.md`, `CLAUDE.md`, `.claude/skills/<name>`, `.github/copilot-instructions.md`, `.agents/skills`), safe stale managed symlink cleanup on rename/removal, plus `.gitignore` hygiene checks.
 - `rc new <type> <id> <slug>` — Issue-aligned change scaffolding with `Migration & Compatibility`, optional `--finding F-NNN` linkage (`- **Resolves Findings**:`), and L1/L2/L3 task templates.
 - `rc lint` — Structural ratchet validating capability codes, Spec IDs, `REMOVED` tombstones, multi-language `# Covers: <ID>` test annotations, uncovered L1 requirements, finding reference warnings, Migration sections, and skill frontmatter.
+- `rc eval` — Deterministic Tier 1 (frontmatter, line/token budget, AI prose-slop, optional `--english-only`) and Tier 2 (pairwise description collision detection, optional `--triggers` routing accuracy) skill evaluation engine shared with `evals/`.
 - `rc apply <change-id>` — Fresh-context launcher (solving auto-`/new` across Claude Code, Codex, Copilot CLI, and Antigravity).
 - `rc pr <change-id>` — Pre-PR lint + L1/L2/L3 & Migration check + Conventional Commit & PR/MR draft generator.
 - `rc archive <change-id>` — Deterministic `delta/` merge (`spec.md` + `test.md`) into `specs/domains/`, automatic resolution/archival of declared `specs/findings/` items to `specs/findings/archive/`, and move to `specs/archive/`.
@@ -48,7 +49,7 @@ Owns everything that **must never rely on LLM memory**:
 3. `rc-frontend` — Frontend UI L2 browser verification (task-based routing across `agent-browser`, Chrome DevTools, and Playwright with fail-closed L3 reporting), Core Web Vitals performance audit, and WCAG 2.2 AA accessibility checks.
 4. `rc-docs` — Human-facing technical documentation & README authoring/polishing (`Diátaxis` mode selection, concise developer style, prose unslop, and repo-fact verification).
 5. `rc-verify` — Blueprint and bundled templates (`skills/rc-verify/templates/`) for authoring and maintaining IP-free, repo-local L2/L3 verification skills (e.g., `k8s-verify`, `inference-smoke-test`).
-6. `rc-eval` — *(Maintainer-only; excluded from target-project `rc init`)* Continuous 3-tier evaluation, **frontier-model drift detection** (both regressions & newly prunable scaffolding), external skill A/B benchmarking, disclosed agent-prose ruleset (`skills/rc-eval/RULE.md`), and human-gated skill optimization.
+6. `rc-eval` — *(Installed under `rc init --skills all`)* Continuous 3-tier skill evaluation (`rc eval`), **frontier-model drift detection** (both regressions & newly prunable scaffolding), A/B benchmarking, disclosed agent-prose ruleset (`skills/rc-eval/RULE.md`), and human-gated skill optimization.
 
 ---
 

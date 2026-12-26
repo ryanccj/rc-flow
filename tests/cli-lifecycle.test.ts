@@ -32,14 +32,17 @@ describe('rc-flow full CLI lifecycle', () => {
   it('runs init -> new -> lint -> apply(plan) -> finding -> pr -> archive -> post-archive lint', async () => {
     const dir = await makeTempRepo();
 
-    // 1. init (excludes internal rc-eval and consolidated rc-principles -> 13 user-facing skills)
+    // 1. init (--skills all installs all 14 skills including rc-eval + RULE.md; consolidated rc-principles stays absent)
     const initRes = await runInit({ rootDir: dir, skills: 'all' });
-    expect(initRes.installedSkills.length).toBe(13);
-    expect(initRes.installedSkills).not.toContain('rc-eval');
+    expect(initRes.installedSkills.length).toBe(14);
+    expect(initRes.installedSkills).toContain('rc-eval');
     expect(initRes.installedSkills).not.toContain('rc-principles');
     expect(initRes.installedSkills).toContain('rc-tidy');
     expect(initRes.installedSkills).toContain('rc-docs');
     expect(initRes.links.every((l) => l.state === 'ok')).toBe(true);
+    await expect(
+      fs.access(path.join(dir, '.agents', 'skills', 'rc-eval', 'RULE.md'))
+    ).resolves.toBeUndefined();
 
     // 2. new change
     const newRes = await runNewChange({
