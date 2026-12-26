@@ -146,5 +146,21 @@ describe('in-agent skill handoffs (no CLI script detours)', () => {
     expect(tier2.rank1Pct).toBeGreaterThanOrEqual(90);
     expect(tier2.negativeMisfires).toHaveLength(0);
     expect(tier2.collisions).toHaveLength(0);
+    expect(tier2.missingCases).toHaveLength(0);
+    expect(tier2.unknownCases).toHaveLength(0);
+  });
+
+  it('wires maintainer AGENTS.md and rc-eval pointers to RULE.md and rc-docs', async () => {
+    const rootDir = await getPackageRoot();
+    const rootAgents = await fs.readFile(path.join(rootDir, 'AGENTS.md'), 'utf8');
+    const evalSkill = await readSkill(rootDir, 'rc-eval');
+    const ruleDoc = await fs.readFile(path.join(rootDir, 'skills', 'rc-eval', 'RULE.md'), 'utf8');
+    const templateAgents = await fs.readFile(path.join(rootDir, 'templates', 'AGENTS.md'), 'utf8');
+
+    expect(rootAgents).toContain('skills/rc-eval/RULE.md');
+    expect(rootAgents).toContain('skills/rc-docs/SKILL.md');
+    expect(evalSkill).toContain('RULE.md');
+    expect(ruleDoc).toContain('Unslop');
+    expect(templateAgents).toContain('rc-docs');
   });
 });

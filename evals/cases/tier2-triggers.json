@@ -137,6 +137,17 @@
       ]
     },
     {
+      "skill": "rc-docs",
+      "positive": [
+        "author and polish human-facing README.md and docs guides using Diataxis structure and prose unslop",
+        "restructure architecture explanation, tutorials, and reference documentation for first-read clarity"
+      ],
+      "negative": [
+        "author change specifications with permanent Spec IDs and migration checklist",
+        "generate Conventional Commit message and pull request draft"
+      ]
+    },
+    {
       "skill": "rc-eval",
       "positive": [
         "detect frontier-model drift regressions and prunable over-scaffolding against saved baselines",

@@ -24,6 +24,40 @@ const CJK_REGEX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
 const MAX_LINES_HARD = 130;
 const MAX_TOKENS_HARD = 1800;
 
+const PROSE_SLOP_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  { label: 'in order to', regex: /\bin order to\b/i },
+  { label: 'it is important to note', regex: /\bit is important to note\b/i },
+  { label: 'delve', regex: /\bdelve(?:s|d|ing)?\b/i },
+  { label: 'leverage', regex: /(?<![a-z0-9-])leverage(?:s|d|ing)?\b/i },
+  { label: 'pivotal', regex: /\bpivotal\b/i },
+  { label: 'showcase', regex: /\bshowcase(?:s|d|ing)?\b/i },
+  { label: 'vibrant', regex: /\bvibrant\b/i },
+  { label: 'tapestry', regex: /\btapestry\b/i },
+  { label: 'testament', regex: /\btestament\b/i },
+  { label: 'seamless', regex: /\bseamless(?:ly)?\b/i },
+  { label: 'serves as', regex: /\bserves as\b/i },
+  { label: 'stands as', regex: /\bstands as\b/i },
+  { label: 'boasts', regex: /\bboasts\b/i }
+];
+
+/**
+ * Strip fenced code blocks and inline code spans before scanning prose for AI-slop tells
+ * so literal examples in backticks do not trigger false positives.
+ */
+export function findProseSlopMatches(markdown: string): string[] {
+  const proseOnly = markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`\n]+`/g, ' ');
+
+  const hits: string[] = [];
+  for (const { label, regex } of PROSE_SLOP_PATTERNS) {
+    if (regex.test(proseOnly)) {
+      hits.push(label);
+    }
+  }
+  return hits;
+}
+
 export async function runTier1(rootDir: string): Promise<Tier1Report> {
   const skillFiles = (
     await glob('skills/*/SKILL.md', { cwd: rootDir, onlyFiles: true })
@@ -63,6 +97,15 @@ export async function runTier1(rootDir: string): Promise<Tier1Report> {
 
     if (estTokens > MAX_TOKENS_HARD) {
       errors.push(`Estimated tokens (${estTokens}) exceeds budget (${MAX_TOKENS_HARD})`);
+    }
+
+    const slopHits = findProseSlopMatches(
+      `${parsed.data?.description ?? ''}\n${parsed.body}`
+    );
+    if (slopHits.length > 0) {
+      warnings.push(
+        `AI-slop prose detected (${slopHits.join(', ')}); prefer plain concrete phrasing`
+      );
     }
 
     results.push({
@@ -137,6 +180,8 @@ export interface Tier2Report {
   negativeMisfires: Array<{ skill: string; prompt: string; topSkill: string; score: number }>;
   collisions: Array<{ skillA: string; skillB: string; similarity: number }>;
   misses: Array<{ expected: string; prompt: string; got: string; score: number }>;
+  missingCases: string[];
+  unknownCases: string[];
 }
 
 export async function runTier2(rootDir: string): Promise<Tier2Report> {
@@ -241,11 +286,18 @@ export async function runTier2(rootDir: string): Promise<Tier2Report> {
     }
   }
 
+  const skillNames = new Set(docs.map((d) => d.skill));
+  const caseSkills = new Set(config.cases.map((c) => c.skill));
+  const missingCases = [...skillNames].filter((s) => !caseSkills.has(s)).sort();
+  const unknownCases = [...caseSkills].filter((s) => !skillNames.has(s)).sort();
+
   const rank1Pct = totalPositive > 0 ? Number(((rank1Hits / totalPositive) * 100).toFixed(1)) : 0;
   const ok =
     rank1Pct >= config.minRank1Pct &&
     negativeMisfires.length === 0 &&
-    collisions.length === 0;
+    collisions.length === 0 &&
+    missingCases.length === 0 &&
+    unknownCases.length === 0;
 
   return {
     ok,
@@ -254,7 +306,9 @@ export async function runTier2(rootDir: string): Promise<Tier2Report> {
     rank1Pct,
     negativeMisfires,
     collisions,
-    misses
+    misses,
+    missingCases,
+    unknownCases
   };
 }
 

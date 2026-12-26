@@ -5,7 +5,7 @@
 ![Version](https://img.shields.io/badge/version-0.1.0-3b82f6?style=flat-square)
 ![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white)
-![Skills](https://img.shields.io/badge/skills-13-6366f1?style=flat-square)
+![Skills](https://img.shields.io/badge/skills-14-6366f1?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
 
 [English](./README.md) | [zh-TW](./README_zh.md)
@@ -173,15 +173,16 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | [`rc-pr`](./skills/rc-pr/SKILL.md) | CI 就緒檢查、Conventional Commit 與 PR/MR 草稿 |
 | [`rc-archive`](./skills/rc-archive/SKILL.md) | 合併 delta（`spec.md` + `test.md`）、歸檔與歸檔後檢查 |
 
-### 支援技能（5）
+### 支援技能（6）
 
 | 技能 | 職責 |
 | :--- | :--- |
 | [`rc-debug`](./skills/rc-debug/SKILL.md) | 獨立除錯工具：先重現抓證據、逐一排除假設、透過 Fast-Track 範圍閘門決定直接修復或交棒 `rc-plan`，再補失敗重現測試與根因修復 |
 | [`rc-tidy`](./skills/rc-tidy/SKILL.md) | 定期領域整併（10–20 領域）、`specs/findings/` 盤點清整，以及專案驗證技能漂移檢查 |
 | [`rc-frontend`](./skills/rc-frontend/SKILL.md) | 前端 UI 瀏覽器 L2 驗證（`agent-browser` / Chrome DevTools / Playwright）、Core Web Vitals 與 WCAG 2.2 AA 稽核 |
+| [`rc-docs`](./skills/rc-docs/SKILL.md) | 技術文件、README 撰寫與潤飾（Diátaxis 結構、精簡文字風格） |
 | [`rc-verify`](./skills/rc-verify/SKILL.md) | 編寫與維護專案專屬 L2/L3 驗證技能（如 `k8s-verify`）的指南與內建範本 |
-| [`rc-eval`](./skills/rc-eval/SKILL.md) | *（僅維護 `rc-flow` 使用）* 三層評估、模型飄移偵測與人工核准優化 |
+| [`rc-eval`](./skills/rc-eval/SKILL.md) | *（僅維護 `rc-flow` 使用）* 三層評估、模型飄移偵測、[`RULE.md`](./skills/rc-eval/RULE.md) 與人工核准優化 |
 
 ---
 

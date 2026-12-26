@@ -13,6 +13,7 @@ Measure whether `rc-flow` skills actually improve agent behavior, stay sharp as 
 - **Deterministic evidence first (60% weight)**: Prefer tool-call trace order (e.g., failing test ran before production edit), `rc lint` results, seeded-bug recall, real test pass/fail, and token/line budgets over subjective impressions.
 - **Blinded grading (40% weight)**: Strip skill names, branch names, and repo identifiers before rubric grading. Record raw traces (`--record`) so rubrics can be re-evaluated (`--regrade`) without re-spending execution tokens.
 - **Pre-registered Keep/Prune Rule**: Keep a skill or rule ONLY if it beats `No Skill` or its ablated variant by **≥ +15% on critical expectations** (or catches **≥ 1 critical seeded defect**) without exceeding **2× token cost** without proportional gain.
+- **Authoring & pruning rules**: Read [`RULE.md`](./RULE.md) before drafting, auditing, or rewriting any `SKILL.md` or `AGENTS.md` (unslop, no over-description, verified effectiveness).
 - **Human-gated mutations (`meta-apply`)**: NEVER overwrite `skills/*/SKILL.md` automatically from an optimization loop without presenting the scorecard diff and getting explicit operator approval.
 
 ## Three Operating Modes
@@ -36,7 +37,7 @@ Use when evaluating a promising new external repository or skill against `rc-flo
 
 ### Mode 3: Skill Self-Optimization (`optimize`)
 Use to shrink token bloat or raise pass rates on an existing `rc-flow` skill:
-1. Run Tier 1 (`line/token budget`) and Tier 2 (`trigger collision`) to spot verbose or colliding skills.
+1. Read [`RULE.md`](./RULE.md), then run Tier 1 (`line/token budget`) and Tier 2 (`trigger collision`) to spot verbose, sloppy, or colliding skills.
 2. Pair with `rc-research`'s bounded loop on a candidate `SKILL.md` draft:
    - Metric = composite deterministic + blinded rubric pass rate (tie-breaker: fewer tokens).
    - Behavior Guard = zero Tier 1/2 regressions and zero dropped critical expectations across `evals/cases/`.

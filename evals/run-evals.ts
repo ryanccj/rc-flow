@@ -217,6 +217,12 @@ async function main() {
         console.log(`    - ${c.skillA} <-> ${c.skillB} (sim=${c.similarity})`);
       }
     }
+    if (r2.missingCases.length > 0) {
+      console.log(`  Missing Trigger Cases: ${r2.missingCases.join(', ')}`);
+    }
+    if (r2.unknownCases.length > 0) {
+      console.log(`  Unknown Trigger Cases: ${r2.unknownCases.join(', ')}`);
+    }
     if (!r2.ok) process.exitCode = 1;
   }
 

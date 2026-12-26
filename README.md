@@ -5,7 +5,7 @@
 ![Version](https://img.shields.io/badge/version-0.1.0-3b82f6?style=flat-square)
 ![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white)
-![Skills](https://img.shields.io/badge/skills-13-6366f1?style=flat-square)
+![Skills](https://img.shields.io/badge/skills-14-6366f1?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
 
 [English](./README.md) | [zh-TW](./README_zh.md)
@@ -175,15 +175,16 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | [`rc-pr`](./skills/rc-pr/SKILL.md) | CI readiness, Conventional Commit & PR/MR draft |
 | [`rc-archive`](./skills/rc-archive/SKILL.md) | Delta merge (`spec.md` + `test.md`), archival & post-archive lint |
 
-### Supporting Skills (5)
+### Supporting Skills (6)
 
 | Skill | Purpose |
 | :--- | :--- |
 | [`rc-debug`](./skills/rc-debug/SKILL.md) | Standalone bug/crash debugging: reproduce, test hypotheses, scope-gate Fast-Track vs. `rc-plan`, lock failing test & fix root cause |
 | [`rc-tidy`](./skills/rc-tidy/SKILL.md) | Domain consolidation (10–20 domains), `specs/findings/` triage, and repo-local verification skill drift checks |
 | [`rc-frontend`](./skills/rc-frontend/SKILL.md) | Frontend UI L2 browser verification (`agent-browser` / Chrome DevTools / Playwright), Core Web Vitals & WCAG 2.2 AA audit |
+| [`rc-docs`](./skills/rc-docs/SKILL.md) | Documentation & README authoring/polishing (Diátaxis structure, concise developer style) |
 | [`rc-verify`](./skills/rc-verify/SKILL.md) | Blueprint & bundled templates for authoring/maintaining repo-local L2/L3 verification skills (e.g., `k8s-verify`) |
-| [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only)* 3-tier evals, drift detection & human-gated tuning |
+| [`rc-eval`](./skills/rc-eval/SKILL.md) | *(Maintainer-only)* 3-tier evals, drift detection, [`RULE.md`](./skills/rc-eval/RULE.md) & human-gated tuning |
 
 ---
 

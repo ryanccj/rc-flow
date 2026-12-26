@@ -32,12 +32,13 @@ describe('rc-flow full CLI lifecycle', () => {
   it('runs init -> new -> lint -> apply(plan) -> finding -> pr -> archive -> post-archive lint', async () => {
     const dir = await makeTempRepo();
 
-    // 1. init (excludes internal rc-eval and consolidated rc-principles -> 12 user-facing skills)
+    // 1. init (excludes internal rc-eval and consolidated rc-principles -> 13 user-facing skills)
     const initRes = await runInit({ rootDir: dir, skills: 'all' });
-    expect(initRes.installedSkills.length).toBe(12);
+    expect(initRes.installedSkills.length).toBe(13);
     expect(initRes.installedSkills).not.toContain('rc-eval');
     expect(initRes.installedSkills).not.toContain('rc-principles');
     expect(initRes.installedSkills).toContain('rc-tidy');
+    expect(initRes.installedSkills).toContain('rc-docs');
     expect(initRes.links.every((l) => l.state === 'ok')).toBe(true);
 
     // 2. new change
@@ -169,6 +170,7 @@ describe('rc-flow full CLI lifecycle', () => {
     expect(initCore.installedSkills).toContain('rc-tidy');
     expect(initCore.installedSkills).not.toContain('rc-principles');
     expect(initCore.installedSkills).not.toContain('rc-eval');
+    expect(initCore.installedSkills).not.toContain('rc-docs');
 
     const newRes = await runNewChange({ rootDir: dir, type: 'bug', id: '7', slug: 'bad-doc' });
     const changeDir = path.join(dir, 'specs', 'changes', newRes.changeId);

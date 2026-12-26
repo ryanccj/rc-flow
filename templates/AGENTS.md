@@ -15,7 +15,7 @@ This repository uses **`rc-flow`** (`specs/` + `.agents/skills/`):
 ## Non-Negotiable Rules
 
 1. **Specs & Permanent IDs**: All shipped capabilities live in `specs/domains/`. Register capability codes (≤ 4 uppercase chars) in `specs/README.md`. Never renumber deleted Spec IDs—mark them `[REMOVED]`. Use parent IDs (`SYS-A1`) in `spec.md` and optional lowercase sub-test-items (`SYS-A1a`, `SYS-A1b`) in `test.md` / `# Covers:`.
-2. **`specs/` vs `docs/` Authority**: `specs/domains/` is the Agent-first behavioral SSOT (`spec.md` + `test.md`); `docs/` is human-first architecture/onboarding narrative. If `docs/` conflicts with `specs/` or code, `specs/` and code win—log `rc finding` to sync `docs/`.
+2. **`specs/` vs `docs/` Authority**: `specs/domains/` is the Agent-first behavioral SSOT (`spec.md` + `test.md`); `docs/` and `README*` are human-first narrative (author or polish with `rc-docs`). If `docs/` conflicts with `specs/` or code, `specs/` and code win—log `rc finding` to sync `docs/`.
 3. **Test Traceability (L1 / L2 / L3)**:
    - **L1** (unit / mock integration): Implement per task inside `rc-apply` (TDD Red-Green-Refactor) and tag tests with `# Covers: <SPEC-ID>` or `// Covers: <SPEC-ID>`. Keep L1 fast and parallel-safe (isolated temp dirs/ephemeral ports; mock sleeps and external CLIs).
    - **L2** (E2E / API / browser / K8s / real service): Verify against a real environment; never claim L2 passed via mocks.
@@ -29,6 +29,7 @@ This repository uses **`rc-flow`** (`specs/` + `.agents/skills/`):
    - **Fix Root Causes**: Trace failures to the first divergence; avoid defensive band-aids for illegitimate states.
    - **Boundary & Type Discipline**: Validate external inputs strictly at boundaries; make illegal internal states unrepresentable.
    - **Subtract Before Adding & Encode Lessons**: Delete dead code first, minimize reader load, and escalate repeated mistakes into **Architecture → Types → Lint → Test → Docs last**.
+   - **Unslop & Minimal Prose**: Keep `AGENTS.md`, repo-local skills, and docs concrete, concise, and free of AI filler. Never duplicate what code, types, or linters enforce; verify claims against real behavior.
 
 ## Verification Commands
 <!-- Fill in repo-specific commands so agents never guess how to verify changes: -->
