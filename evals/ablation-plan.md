@@ -64,17 +64,17 @@ npm run eval:tier1
 npm run eval:tier2
 
 # Tier 3A: Head-to-head A/B bake-off on Antigravity Gemini 4 Neon (Medium)
-node dist/evals/run-evals.js --bakeoff C3 --tool agy --model gemini-4-neon-medium --save-baseline
+npm run build:evals && node dist-evals/evals/run-evals.js --bakeoff C3 --tool agy --model gemini-4-neon-medium --save-baseline
 
 # Tier 3A: Dry-run plan preview (no tokens spent)
-node dist/evals/run-evals.js --bakeoff C2 --dry-run
+node dist-evals/evals/run-evals.js --bakeoff C2 --dry-run
 
 # Tier 3A: Benchmark a newly discovered external skill against rc-flow
-node dist/evals/run-evals.js --bakeoff C3 --external references/new-repo/skills/review/SKILL.md
+node dist-evals/evals/run-evals.js --bakeoff C3 --external references/new-repo/skills/review/SKILL.md
 
 # Tier 3B: Component ablation
-node dist/evals/run-evals.js --ablate H4 --tool agy --model gemini-4-neon-medium
+node dist-evals/evals/run-evals.js --ablate H4 --tool agy --model gemini-4-neon-medium
 
 # Frontier-model drift comparison against saved baseline
-node dist/evals/run-evals.js --bakeoff C3 --tool agy --model claude-sonnet-5-5-medium --drift-against evals/baselines/gemini-4-neon-medium.json
+node dist-evals/evals/run-evals.js --bakeoff C3 --tool agy --model claude-sonnet-5-5-medium --drift-against evals/baselines/gemini-4-neon-medium.json
 ```

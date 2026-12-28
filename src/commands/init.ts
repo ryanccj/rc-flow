@@ -7,6 +7,13 @@ import {
   syncHarnessLinks,
   type GitignoreWarning
 } from '../core/harness-links.js';
+import {
+  fileMapsEqual,
+  hashDirectoryFiles,
+  readSkillManifest,
+  writeSkillManifest,
+  type SkillManifest
+} from '../core/skill-manifest.js';
 import { pathExists } from '../core/spec-parser.js';
 import {
   detectLinkCycleConflict,
@@ -14,7 +21,12 @@ import {
   resolvePathTrace
 } from '../core/symlink-safety.js';
 import { recordTelemetry } from '../core/telemetry.js';
-import { copyDirRecursive, copyFileSafe, getPackageRoot } from '../core/templates.js';
+import {
+  copyDirRecursive,
+  copyFileSafe,
+  getPackageRoot,
+  getPackageVersion
+} from '../core/templates.js';
 
 export interface InitOptions {
   rootDir: string;
@@ -30,7 +42,7 @@ export interface InitResult {
   gitignoreWarnings: GitignoreWarning[];
 }
 
-const CORE_SKILLS = [
+export const CORE_SKILLS: readonly string[] = [
   'rc-explore',
   'rc-plan',
   'rc-gate',
@@ -143,9 +155,16 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     agentsSkillsTrace.exists &&
     Boolean(agentsSkillsTrace.finalStat?.isDirectory());
 
+  const mode = options.skills ?? 'all';
+  const manifestSkills: SkillManifest['skills'] = {};
+
   if (canInstallSkills && (await pathExists(srcSkillsDir))) {
+    const existingManifest = (await readSkillManifest(rootDir)).manifest;
+    if (existingManifest) {
+      Object.assign(manifestSkills, existingManifest.skills);
+    }
+
     const entries = await fs.readdir(srcSkillsDir, { withFileTypes: true });
-    const mode = options.skills ?? 'all';
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       if (mode === 'core' && !CORE_SKILLS.includes(entry.name)) continue;
@@ -161,10 +180,20 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
       const destSkillStat = await lstatSafe(destSkillDir);
       if (destSkillStat?.isSymbolicLink() && !options.force) continue;
 
-      await copyDirRecursive(path.join(srcSkillsDir, entry.name), destSkillDir, {
+      const srcSkillDir = path.join(srcSkillsDir, entry.name);
+      await copyDirRecursive(srcSkillDir, destSkillDir, {
         overwrite: options.force
       });
       installedSkills.push(entry.name);
+
+      // Record baseline hash only when installed files cleanly match the built-in skill
+      const [srcHash, destHash] = await Promise.all([
+        hashDirectoryFiles(srcSkillDir),
+        hashDirectoryFiles(destSkillDir)
+      ]);
+      if (destHash.symlinkPaths.length === 0 && fileMapsEqual(destHash.files, srcHash.files)) {
+        manifestSkills[entry.name] = { files: srcHash.files };
+      }
     }
   }
 
@@ -172,6 +201,15 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
   const links = await syncHarnessLinks(rootDir, { force: options.force });
   const gitignoreWarnings = await checkGitignoreHygiene(rootDir);
   const hasCycleConflict = links.some((l) => l.state === 'conflict-cycle');
+
+  if (!hasCycleConflict && installedSkills.length > 0 && Object.keys(manifestSkills).length > 0) {
+    await writeSkillManifest(rootDir, {
+      schemaVersion: 1,
+      rcFlowVersion: getPackageVersion(),
+      skillsBundle: mode,
+      skills: manifestSkills
+    });
+  }
 
   await recordTelemetry(rootDir, {
     stage: 'init',

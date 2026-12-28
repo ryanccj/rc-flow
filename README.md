@@ -37,13 +37,21 @@ All work flows through **one core delivery pipeline** (`rc-plan` → `rc-gate` �
 Requires **Node.js `>= 22.0.0`**.
 
 ```bash
-# Install & expose `rc` / `rc-flow` globally
-npm install && npm run build && npm link
+# Install globally from npm (exposes `rc` and `rc-flow`; use `rc-flow` if `rc` conflicts locally)
+npm install -g rc-flow
 
-# Initialize in your target repository
+# Initialize in your target repository (or run one-off via `npx rc-flow init`)
 cd /path/to/your-project
 rc init
 rc link --check   # Verify Claude Code, Codex, Copilot & Antigravity symlinks
+```
+
+To upgrade an existing repository after updating the global package (without touching `AGENTS.md`, `specs/README.md`, or custom skills):
+
+```bash
+npm install -g rc-flow@latest
+rc update --dry-run   # Preview skill updates and protected local modifications
+rc update             # Apply safe built-in skill updates and re-sync symlinks
 ```
 
 ---
@@ -133,6 +141,7 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | Command | Purpose |
 | :--- | :--- |
 | `rc init [--skills all\|core]` | Scaffold `specs/`, `AGENTS.md`, `.agents/skills/`, and symlinks |
+| `rc update [--dry-run] [--skills all\|core] [--only <names>] [--force]` | Safely update built-in skills under `.agents/skills/` and re-sync symlinks without overwriting `AGENTS.md`, `specs/README.md`, custom skills, or locally modified built-in skills |
 | `rc link [--check] [--force]` | Verify or repair per-skill cross-harness symlinks |
 | `rc new <type> <id> <slug> --domain <name> [--finding F-NNN]` | Create change folder (`feat`, `bug`, `refactor`, `chore`, `perf`, `test`, `research`) and optionally link open findings |
 | `rc status` | Show active changes, domain counts, open/closed findings, and sprawl warnings |
@@ -233,7 +242,7 @@ rc eval [--triggers <file>] [--strict]
 
 # rc-flow repository strict 3-tier evaluation & drift checks
 npm run eval:tier1 && npm run eval:tier2
-node dist/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-against evals/baselines/gemini-4-neon-medium.json
+node dist-evals/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-against evals/baselines/gemini-4-neon-medium.json
 ```
 
 Full tables, step traces, and reproduction steps: **[docs/benchmarks.md](./docs/benchmarks.md)** · **[evals/ablation-plan.md](./evals/ablation-plan.md)** · **[evals/baselines/gemini-4-neon-medium.json](./evals/baselines/gemini-4-neon-medium.json)**.

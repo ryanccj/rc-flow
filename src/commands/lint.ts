@@ -422,7 +422,7 @@ export async function runLint(options: LintOptions): Promise<LintReport> {
   // 5. Validate SKILL.md files in .agents/skills/ or skills/ (skipping gitignored entries)
   const rawSkillFiles = await glob(['skills/*/SKILL.md', '.agents/skills/*/SKILL.md'], {
     cwd: rootDir,
-    ignore: ['references/**', 'node_modules/**', 'dist/**'],
+    ignore: ['references/**', 'node_modules/**', 'dist/**', 'dist-evals/**'],
     onlyFiles: true
   });
   const uniqueSkillFiles = [...new Set(rawSkillFiles)].sort();

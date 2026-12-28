@@ -383,6 +383,7 @@ export async function scanCoversInProject(rootDir: string): Promise<CoverReferen
       ignore: [
         'node_modules/**',
         'dist/**',
+        'dist-evals/**',
         '.git/**',
         '.venv/**',
         'venv/**',

@@ -4,6 +4,15 @@
   "description": "Dual-track Spec-Driven Engineering & Empirical Research workflow CLI and cross-harness Agent Skills suite",
   "type": "module",
   "license": "MIT",
+  "author": "Ryan Chung",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ryanccj/rc-flow.git"
+  },
+  "homepage": "https://github.com/ryanccj/rc-flow#readme",
+  "bugs": {
+    "url": "https://github.com/ryanccj/rc-flow/issues"
+  },
   "keywords": [
     "rc-flow",
     "spec-driven-development",
@@ -33,22 +42,24 @@
     "dist",
     "skills",
     "templates",
-    "evals",
-    "docs",
     "README.md",
-    "README_zh.md"
+    "README_zh.md",
+    "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev": "tsc -p tsconfig.json --watch",
+    "clean:dist": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "build": "npm run clean:dist && tsc -p tsconfig.build.json",
+    "build:evals": "tsc -p tsconfig.evals.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
     "lint": "eslint src evals tests",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "eval:tier1": "npm run build && node dist/evals/run-evals.js --tier1",
-    "eval:tier2": "npm run build && node dist/evals/run-evals.js --tier2",
-    "eval:ablation": "npm run build && node dist/evals/run-evals.js"
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build",
+    "eval:tier1": "npm run build:evals && node dist-evals/evals/run-evals.js --tier1",
+    "eval:tier2": "npm run build:evals && node dist-evals/evals/run-evals.js --tier2",
+    "eval:ablation": "npm run build:evals && node dist-evals/evals/run-evals.js"
   },
   "dependencies": {
     "chalk": "^5.4.1",

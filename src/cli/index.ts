@@ -15,7 +15,9 @@ import { runLint } from '../commands/lint.js';
 import { runNewChange } from '../commands/new.js';
 import { runPr } from '../commands/pr.js';
 import { runStatus } from '../commands/status.js';
+import { runUpdate } from '../commands/update.js';
 import type { ChangeType } from '../core/spec-schema.js';
+import { getPackageVersion } from '../core/templates.js';
 
 export function buildProgram(): Command {
   const program = new Command();
@@ -23,7 +25,7 @@ export function buildProgram(): Command {
   program
     .name('rc')
     .description('rc-flow: Dual-track Spec-Driven Engineering & Empirical Research CLI')
-    .version('0.1.0');
+    .version(getPackageVersion());
 
   program
     .command('init')
@@ -62,6 +64,110 @@ export function buildProgram(): Command {
         process.exitCode = 1;
       }
     });
+
+  program
+    .command('update')
+    .description(
+      'Safely update built-in rc-flow skills under .agents/skills/ and re-sync symlinks without overwriting AGENTS.md or custom skills'
+    )
+    .option('-d, --dir <path>', 'Target project root directory', process.cwd())
+    .option('--dry-run', 'Preview planned skill updates without modifying files', false)
+    .option('--skills <mode>', 'Also install missing built-in skills from bundle: all | core')
+    .option(
+      '--only <names>',
+      'Comma-separated built-in skill names to update (e.g. rc-plan,rc-eval)',
+      (val: string, prev: string[]) => [...prev, ...val.split(',')],
+      [] as string[]
+    )
+    .option('-f, --force', 'Overwrite locally modified built-in skills and non-cyclic conflicting links', false)
+    .option('--json', 'Output machine-readable JSON report', false)
+    .action(
+      async (opts: {
+        dir: string;
+        dryRun: boolean;
+        skills?: 'all' | 'core';
+        only: string[];
+        force: boolean;
+        json: boolean;
+      }) => {
+        const res = await runUpdate({
+          rootDir: opts.dir,
+          dryRun: opts.dryRun,
+          skills: opts.skills,
+          only: opts.only.length > 0 ? opts.only : undefined,
+          force: opts.force
+        });
+
+        if (opts.json) {
+          console.log(JSON.stringify(res, null, 2));
+          if (!res.ok) process.exitCode = 1;
+          return;
+        }
+
+        const header = res.dryRun
+          ? chalk.cyan(`rc update (dry-run) — package v${res.packageVersion}`)
+          : chalk.green(`rc update — package v${res.packageVersion}`);
+        console.log(
+          res.previousVersion
+            ? `${header} (manifest was v${res.previousVersion})`
+            : `${header} (no prior manifest)`
+        );
+
+        if (res.entries.length === 0 && !res.hasCycleConflict) {
+          console.log(
+            chalk.yellow(
+              '  No installed built-in skills found under .agents/skills/. Run `rc init` or `rc update --skills all`.'
+            )
+          );
+        }
+
+        for (const entry of res.entries) {
+          const tag =
+            entry.status === 'updated' || entry.status === 'added'
+              ? chalk.green(entry.status.toUpperCase())
+              : entry.status === 'unchanged'
+                ? chalk.dim('UNCHANGED')
+                : entry.status === 'skipped-conflict'
+                  ? chalk.red(entry.status.toUpperCase())
+                  : chalk.yellow(entry.status.toUpperCase());
+          const filesSuffix =
+            entry.changedFiles && entry.changedFiles.length > 0
+              ? ` [${entry.changedFiles.join(', ')}]`
+              : '';
+          console.log(`  [${tag}] ${entry.skill}: ${entry.detail}${filesSuffix}`);
+        }
+
+        if (res.availableNotInstalled.length > 0) {
+          console.log(
+            chalk.dim(
+              `  Available built-in skills not installed (${res.availableNotInstalled.length}): ${res.availableNotInstalled.join(', ')} (run \`rc update --skills all\` to add)`
+            )
+          );
+        }
+
+        for (const link of res.links) {
+          if (link.state === 'ok') continue;
+          const tag =
+            link.state === 'conflict-cycle'
+              ? chalk.red(link.state.toUpperCase())
+              : chalk.yellow(link.state.toUpperCase());
+          console.log(`  [${tag}] ${link.harness}: ${link.linkPath} (${link.detail})`);
+        }
+
+        for (const warn of res.gitignoreWarnings) {
+          console.log(chalk.yellow(`  WARN [${warn.code}] ${warn.message}`));
+        }
+
+        if (res.hasCycleConflict) {
+          console.log(
+            chalk.red(
+              'Refused to modify reverse/circular symlinks to prevent data loss. Resolve the [CONFLICT-CYCLE] items above and re-run `rc update`.'
+            )
+          );
+          process.exitCode = 1;
+        }
+      }
+    );
 
   program
     .command('link')

@@ -4,6 +4,7 @@ references/
 # Node & build outputs
 node_modules/
 dist/
+dist-evals/
 coverage/
 *.tsbuildinfo
 

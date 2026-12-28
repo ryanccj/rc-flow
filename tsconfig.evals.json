@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist-evals",
+    "declaration": false,
+    "sourceMap": true
+  },
+  "include": ["src/**/*.ts", "evals/**/*.ts"],
+  "exclude": ["node_modules", "dist", "dist-evals", "references", "evals/fixtures"]
+}

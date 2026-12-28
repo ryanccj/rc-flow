@@ -1,3 +1,4 @@
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,8 +9,25 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
- * Resolve the rc-flow package root reliably from either `src/core/` (Vitest)
- * or `dist/src/core/` (compiled CLI).
+ * Synchronously resolve the rc-flow package root reliably from `src/core/` (Vitest),
+ * `dist/core/` (published CLI), or `dist-evals/src/core/` (eval runner).
+ */
+export function getPackageRootSync(): string {
+  const candidates = [
+    path.resolve(__dirname, '..', '..'),
+    path.resolve(__dirname, '..', '..', '..')
+  ];
+  for (const dir of candidates) {
+    if (fsSync.existsSync(path.join(dir, 'package.json'))) {
+      return dir;
+    }
+  }
+  return path.resolve(__dirname, '..', '..');
+}
+
+/**
+ * Resolve the rc-flow package root reliably from `src/core/` (Vitest),
+ * `dist/core/` (published CLI), or `dist-evals/src/core/` (eval runner).
  */
 export async function getPackageRoot(): Promise<string> {
   const candidates = [
@@ -22,6 +40,21 @@ export async function getPackageRoot(): Promise<string> {
     }
   }
   return path.resolve(__dirname, '..', '..');
+}
+
+/**
+ * Read the current rc-flow package version dynamically from package.json.
+ */
+export function getPackageVersion(): string {
+  try {
+    const raw = fsSync.readFileSync(path.join(getPackageRootSync(), 'package.json'), 'utf8');
+    const parsed = JSON.parse(raw) as { version?: unknown };
+    return typeof parsed.version === 'string' && parsed.version.length > 0
+      ? parsed.version
+      : '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
 }
 
 /**

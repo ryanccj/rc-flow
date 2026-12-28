@@ -171,6 +171,7 @@ describe('in-agent skill handoffs (no CLI script detours)', () => {
     for (const content of [evalSkill, ruleDoc]) {
       expect(content).not.toContain('npm run eval:');
       expect(content).not.toContain('dist/evals/run-evals.js');
+      expect(content).not.toContain('dist-evals/evals/run-evals.js');
       expect(content).not.toContain('gemini-4-neon-medium');
       expect(content).not.toContain('skill-audit-matrix.md');
       expect(content).not.toContain('references/');
@@ -187,5 +188,43 @@ describe('in-agent skill handoffs (no CLI script detours)', () => {
     await expect(
       fs.access(path.join(dir, '.agents', 'skills', 'rc-eval', 'RULE.md'))
     ).resolves.toBeUndefined();
+  });
+
+  it('keeps every skill self-contained for passive skills.sh compatibility (valid frontmatter, no ../ links)', async () => {
+    const rootDir = await getPackageRoot();
+    const skillsDir = path.join(rootDir, 'skills');
+    const entries = await fs.readdir(skillsDir, { withFileTypes: true });
+    const skillDirs = entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
+    expect(skillDirs.length).toBe(14);
+
+    async function readFilesRecursive(dir: string): Promise<string[]> {
+      const result: string[] = [];
+      for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          result.push(...(await readFilesRecursive(abs)));
+        } else if (entry.isFile()) {
+          result.push(abs);
+        }
+      }
+      return result;
+    }
+
+    for (const skillName of skillDirs) {
+      const skillDir = path.join(skillsDir, skillName);
+      const skillMd = await fs.readFile(path.join(skillDir, 'SKILL.md'), 'utf8');
+      expect(skillMd).toMatch(new RegExp(`^---\\r?\\n[\\s\\S]*?name:\\s*${skillName}\\b`));
+      expect(skillMd).toMatch(/^---\r?\n[\s\S]*?description:\s*.+/);
+
+      // Ensure no file inside skills/<name>/ uses broken parent-directory relative links (../),
+      // while allowing prose ellipsis paths such as `specs/research/.../report.md`.
+      const files = await readFilesRecursive(skillDir);
+      for (const file of files) {
+        const content = await fs.readFile(file, 'utf8');
+        expect(content, `${file} must not contain parent relative links (../)`).not.toMatch(
+          /(?<![.])\.\.\//
+        );
+      }
+    }
   });
 });

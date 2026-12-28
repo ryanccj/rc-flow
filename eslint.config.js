@@ -5,6 +5,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      'dist-evals/**',
       'node_modules/**',
       'references/**',
       'evals/fixtures/**',

@@ -37,13 +37,21 @@
 環境需求：**Node.js `>= 22.0.0`**。
 
 ```bash
-# 安裝並註冊全域指令 `rc` / `rc-flow`
-npm install && npm run build && npm link
+# 從 npm 全域安裝（提供 `rc` 與 `rc-flow` 指令；若本機已有其他 `rc` 指令衝突可直接使用 `rc-flow`）
+npm install -g rc-flow
 
-# 在目標專案初始化
+# 在目標專案初始化（或使用 `npx rc-flow init` 單次執行）
 cd /path/to/your-project
 rc init
 rc link --check   # 驗證 Claude Code、Codex、Copilot 與 Antigravity 軟連結
+```
+
+升級全域套件後，安全更新既有專案的內建技能（不覆蓋 `AGENTS.md`、`specs/README.md` 或自訂技能）：
+
+```bash
+npm install -g rc-flow@latest
+rc update --dry-run   # 預覽將更新的技能與受保護的本機修改
+rc update             # 套用內建技能更新並重新同步軟連結
 ```
 
 ---
@@ -131,6 +139,7 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | 指令 | 用途 |
 | :--- | :--- |
 | `rc init [--skills all\|core]` | 建立 `specs/`、`AGENTS.md`、`.agents/skills/` 與跨工具軟連結 |
+| `rc update [--dry-run] [--skills all\|core] [--only <names>] [--force]` | 安全更新 `.agents/skills/` 內的內建技能並重同步軟連結，不覆蓋 `AGENTS.md`、`specs/README.md`、自訂技能或本機改過的內建技能 |
 | `rc link [--check] [--force]` | 檢查或修復逐技能跨工具軟連結 |
 | `rc new <type> <id> <slug> --domain <name> [--finding F-NNN]` | 建立新變更（`feat`、`bug`、`refactor`、`chore`、`perf`、`test`、`research`）並可連結未結案的 finding |
 | `rc status` | 檢視進行中變更、領域數量、未結案／已歸檔 findings 與膨脹警告 |
@@ -231,7 +240,7 @@ rc eval [--triggers <file>] [--strict]
 
 # rc-flow 倉庫本身的三層嚴格評估與模型飄移比對
 npm run eval:tier1 && npm run eval:tier2
-node dist/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-against evals/baselines/gemini-4-neon-medium.json
+node dist-evals/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-against evals/baselines/gemini-4-neon-medium.json
 ```
 
 完整數據表、步驟追蹤與重現指令： **[docs/benchmarks.md](./docs/benchmarks.md)** · **[evals/ablation-plan.md](./evals/ablation-plan.md)** · **[evals/baselines/gemini-4-neon-medium.json](./evals/baselines/gemini-4-neon-medium.json)**。
