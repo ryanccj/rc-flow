@@ -1,4 +1,12 @@
-# rc-flow
+<p align="center">
+  <a href="https://github.com/ryanccj/rc-flow">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/banner-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./docs/assets/banner-light.svg" />
+      <img alt="rc-flow — 面向 AI Coding Agent 的規格驅動工作流" src="./docs/assets/banner-light.svg" width="100%" />
+    </picture>
+  </a>
+</p>
 
 <div align="center">
 
@@ -18,8 +26,6 @@
 - **驗證與規格追溯**：永久編號透過 `# Covers: <ID>` 綁定測試，分層驗證 **L1** 單元、**L2** 真實環境（API/E2E）與 **L3** 人工檢核，並由零 Token 的 `rc lint` 把關。
 - **跨工具單一真相來源**：共用單一 `AGENTS.md` 與 `.agents/skills/`，採逐技能軟連結（不覆蓋 `.claude/settings*.json` 與既有自訂技能）。
 
----
-
 ## 工作流總覽
 
 <picture>
@@ -29,8 +35,6 @@
 </picture>
 
 所有變更皆匯聚進**同一條核心交付管線**（`rc-plan` → `rc-gate` → `rc-apply` → `rc-review` → `rc-pr` → `rc-archive`），並由 **`rc lint`** 作為跨階段 CLI 護欄。進入 `rc-plan` 前，可視需要選用 **`rc-explore`**（需求模糊釐清）或 **`rc-research`**（指標尋優實驗迴圈，內部文件中常稱 *Track B*）；若範圍已經明確，直接從 `rc-plan` 開始即可。遇到報錯或測試失敗時，隨時可獨立呼叫 **`rc-debug`**。
-
----
 
 ## 快速開始
 
@@ -53,8 +57,6 @@ npm install -g rc-flow@latest
 rc update --dry-run   # 預覽將更新的技能與受保護的本機修改
 rc update             # 套用內建技能更新並重新同步軟連結
 ```
-
----
 
 ## 在 Agent 中實際使用
 
@@ -154,8 +156,6 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 
 </details>
 
----
-
 ## 跨工具相容性
 
 | 開發工具 | 規則檔載入方式 | 技能目錄 | 隔離機制 |
@@ -166,8 +166,6 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | **Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + 分階段角色協議 |
 
 > `rc link` 採**逐技能軟連結**，不會整目錄取代或刪除 `.claude/` 或 `.claude/skills/`，確保 `settings.local.json`、Hook 與既有自訂技能不受影響。當技能改名或移除時，`rc link` 會安全清理指向已刪除 `.agents/skills/*` 的過期 `.claude/skills/*` 軟連結，絕不動到自訂技能、真實目錄或外部軟連結。
-
----
 
 ## 技能總覽
 
@@ -194,8 +192,6 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 | [`rc-verify`](./skills/rc-verify/SKILL.md) | 編寫與維護專案專屬 L2/L3 驗證技能（如 `k8s-verify`）的指南與內建範本 |
 | [`rc-eval`](./skills/rc-eval/SKILL.md) | 透過 `rc eval` 與 [`RULE.md`](./skills/rc-eval/RULE.md) 進行技能稽核、模型飄移偵測與人工核准優化 |
 
----
-
 ## 目錄與規格架構
 
 ```text
@@ -221,8 +217,6 @@ AI:  Task 1 強制先寫出會失敗的重現測試並確認紅燈，才開始�
 - **強制 Migration 檢查**：每份 `design.md` 皆須將 `## Migration & Compatibility` 的 `TBD` 替換為具體步驟或明寫 `None`（由 `rc lint` 強制把關）。
 - **模板覆蓋**：`rc new` 優先讀取 `specs/templates/`；若只放置單一 `specs/templates/tasks.md` 會統一覆蓋所有變更類型，除非同時提供 `tasks.feat.md`、`tasks.bug.md` 等專屬檔案。
 
----
-
 ## Benchmark 與持續評估
 
 <picture>
@@ -245,14 +239,10 @@ node dist-evals/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-agai
 
 完整數據表、步驟追蹤與重現指令： **[docs/benchmarks.md](./docs/benchmarks.md)** · **[evals/ablation-plan.md](./evals/ablation-plan.md)** · **[evals/baselines/gemini-4-neon-medium.json](./evals/baselines/gemini-4-neon-medium.json)**。
 
----
-
 ## 觀測性
 
 - **內建階段遙測**：`rc` 會將對齊 OpenTelemetry 欄位的輕量 JSONL 寫入 `.rc-flow/telemetry.jsonl`（`stage`、`changeId`、`tool`、`model`、`durationMs`、`exitCode`），可設 `RC_TELEMETRY=0` 關閉。
 - **推薦額度監控**：[`Javis603/token-monitor`](https://github.com/Javis603/token-monitor)（本地端 Token／額度監控工具）。
-
----
 
 ## 參考來源
 
@@ -265,10 +255,8 @@ node dist-evals/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-agai
 | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | 三層評估框架、漸進交付與前端稽核 |
 | [backnotprop/pstack](https://github.com/backnotprop/pstack) ([poteto/pstack](https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code)) | 契約優先規劃、證據導向審查與防呆 Lint 規則 |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | 雙軸 Code Review、`grill-me` 與垂直切片 TDD |
-| [uditgoenka/autoresearch](https://github.com/uditgoenka/autoresearch) | 有上限指標迴圈、`fork-and-flush` 與行為護欄 |
+| [uditgoenka/autoresearch](https://github.com/uditgoenka/autoresearch) ([karpathy/autoresearch](https://github.com/karpathy/autoresearch)) | 有上限指標迴圈、`fork-and-flush` 與行為護欄 |
 | [Auto-claude-code-research-in-sleep](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) | 消融計畫、實驗稽核與人工核准優化 |
-
----
 
 ## 文件與開發指令
 

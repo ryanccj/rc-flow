@@ -1,4 +1,12 @@
-# rc-flow
+<p align="center">
+  <a href="https://github.com/ryanccj/rc-flow">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/banner-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./docs/assets/banner-light.svg" />
+      <img alt="rc-flow — Spec-driven workflow for AI coding agents" src="./docs/assets/banner-light.svg" width="100%" />
+    </picture>
+  </a>
+</p>
 
 <div align="center">
 
@@ -18,8 +26,6 @@
 - **Spec-to-test traceability**: Permanent IDs linked via `# Covers: <ID>`, split across **L1** unit, **L2** real env (API/E2E), and **L3** manual checks—enforced by zero-token `rc lint`.
 - **Single source of truth across tools**: One `AGENTS.md` and `.agents/skills/` folder shared via per-skill symlinks (never clobbering `.claude/settings*.json` or custom skills).
 
----
-
 ## Workflow
 
 <picture>
@@ -29,8 +35,6 @@
 </picture>
 
 All work flows through **one core delivery pipeline** (`rc-plan` → `rc-gate` → `rc-apply` → `rc-review` → `rc-pr` → `rc-archive`), guarded throughout by **`rc lint`**. Before `rc-plan`, optionally start with **`rc-explore`** (ambiguous requirements) or **`rc-research`** (bounded metric optimization — referred to as *Track B* in internal docs). If scope is already clear, go straight to `rc-plan`. For standalone bugs or failing tests, invoke **`rc-debug`** directly anytime.
-
----
 
 ## Quick Start
 
@@ -53,8 +57,6 @@ npm install -g rc-flow@latest
 rc update --dry-run   # Preview skill updates and protected local modifications
 rc update             # Apply safe built-in skill updates and re-sync symlinks
 ```
-
----
 
 ## Using `rc-flow` in Your Agent
 
@@ -156,8 +158,6 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 
 </details>
 
----
-
 ## Cross-Harness Compatibility
 
 | Harness | Instructions | Skills Path | Isolation |
@@ -168,8 +168,6 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | **Copilot CLI** | `.github/copilot-instructions.md -> ../AGENTS.md` | `.agents/skills/` | `rc apply --tool copilot` + sequential role protocol |
 
 > `rc link` creates **per-skill symlinks** rather than replacing `.claude/` or `.claude/skills/`, preserving local settings (`settings.local.json`), hooks, and custom skills. When skills are renamed or removed, `rc link` safely cleans up stale `.claude/skills/*` symlinks pointing to deleted `.agents/skills/*` directories without touching custom skills, real directories, or external symlinks.
-
----
 
 ## Skills Overview
 
@@ -196,8 +194,6 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 | [`rc-verify`](./skills/rc-verify/SKILL.md) | Blueprint & bundled templates for authoring/maintaining repo-local L2/L3 verification skills (e.g., `k8s-verify`) |
 | [`rc-eval`](./skills/rc-eval/SKILL.md) | Skill auditing, drift detection & human-gated optimization via `rc eval` and [`RULE.md`](./skills/rc-eval/RULE.md) |
 
----
-
 ## Workspace & Spec Architecture
 
 ```text
@@ -223,8 +219,6 @@ AI:  Task 1 writes a failing reproducing test FIRST and confirms it fails before
 - **Mandatory Migration**: Every `design.md` must replace `TBD` under `## Migration & Compatibility` with real steps or explicit `None` (enforced by `rc lint`).
 - **Template Overrides**: `rc new` checks `specs/templates/` before built-in templates. Placing a single `specs/templates/tasks.md` overrides **all** change types unless you also supply type-specific files (`tasks.feat.md`, `tasks.bug.md`, etc.).
 
----
-
 ## Benchmarks & Continuous Evaluation
 
 <picture>
@@ -247,14 +241,10 @@ node dist-evals/evals/run-evals.js --bakeoff C3 --model <new-model> --drift-agai
 
 Full tables, step traces, and reproduction steps: **[docs/benchmarks.md](./docs/benchmarks.md)** · **[evals/ablation-plan.md](./evals/ablation-plan.md)** · **[evals/baselines/gemini-4-neon-medium.json](./evals/baselines/gemini-4-neon-medium.json)**.
 
----
-
 ## Observability
 
 - **Built-in stage telemetry**: `rc` writes OpenTelemetry-aligned JSONL events to `.rc-flow/telemetry.jsonl` (`stage`, `changeId`, `tool`, `model`, `durationMs`, `exitCode`). Disable with `RC_TELEMETRY=0`.
 - **Optional quota monitor**: [`Javis603/token-monitor`](https://github.com/Javis603/token-monitor) — local-first token/rate-limit monitor (external tool).
-
----
 
 ## References
 
@@ -267,10 +257,8 @@ Synthesized after auditing **196 skills and protocols** across 8 upstream reposi
 | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | 3-tier evals, incremental delivery & web audits |
 | [backnotprop/pstack](https://github.com/backnotprop/pstack) ([poteto/pstack](https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code)) | Contract-first planning, proven-finding review & lint ratchet |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | Two-axis code review, `grill-me` & vertical-slice TDD |
-| [uditgoenka/autoresearch](https://github.com/uditgoenka/autoresearch) | Bounded metric loop, `fork-and-flush` & behavior guards |
+| [uditgoenka/autoresearch](https://github.com/uditgoenka/autoresearch) ([karpathy/autoresearch](https://github.com/karpathy/autoresearch)) | Bounded metric loop, `fork-and-flush` & behavior guards |
 | [Auto-claude-code-research-in-sleep](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) | Ablation planning, experiment audit & human-gated tuning |
-
----
 
 ## Documentation & Development
 
